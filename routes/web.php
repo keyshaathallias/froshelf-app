@@ -10,6 +10,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\TransaksiController;
 
 Route::get('/', function (Request $request) {
     if ($request->user()) {
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions', [PlaceholderController::class, 'show'])
         ->defaults('module', 'transactions')
         ->name('transactions.index');
+        Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
 
     Route::middleware('role:pemilik')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
