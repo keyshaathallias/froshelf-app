@@ -1,0 +1,10 @@
+<?php
+// Tempel di routes/web.php menggantikan route placeholder 'transactions'.
+// Letakkan di dalam grup middleware ['auth'] (Pemilik & Staf sama-sama boleh akses).
+
+use App\Http\Controllers\OrderStatusController;
+use App\Http\Controllers\TransactionController;
+
+Route::resource('transactions', TransactionController::class)->only(['index', 'create', 'store', 'show']);
+Route::patch('transactions/{transaction}/status', [OrderStatusController::class, 'update'])
+    ->name('transactions.status.update');
