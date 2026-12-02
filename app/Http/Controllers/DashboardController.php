@@ -55,12 +55,12 @@ class DashboardController extends Controller
 
             $omzetPeriode = (int) (clone $baseQuery)->sum('total_harga');
             $totalTransaksi = (int) (clone $baseQuery)->count();
-            $transaksiToko = (int) (clone $baseQuery)->where('kanal_penjualan', 'toko')->count();
-            $transaksiWa = (int) (clone $baseQuery)->where('kanal_penjualan', 'wa')->count();
+            $transaksiToko = (int) (clone $baseQuery)->where('kanal', 'toko')->count();
+            $transaksiWa = (int) (clone $baseQuery)->where('kanal', 'wa')->count();
 
             $pesananWaAktif = (int) DB::table('transactions')
-                ->where('kanal_penjualan', 'wa')
-                ->whereIn('status_pesanan', ['menunggu', 'diproses', 'siap_diambil_dikirim'])
+                ->where('kanal', 'wa')
+                ->whereIn('status', ['menunggu', 'diproses', 'siap_diambil_dikirim'])
                 ->count();
 
             if ($period === 'hari_ini') {
