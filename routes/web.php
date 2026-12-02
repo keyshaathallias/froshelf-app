@@ -5,9 +5,11 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuidanceController;
+use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\PlaceholderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -31,10 +33,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/guidance', [GuidanceController::class, 'index'])->name('guidance.index');
 
-    // Transaksi (Kevin) - jangan dihapus
-    Route::get('/transactions', [PlaceholderController::class, 'show'])
-        ->defaults('module', 'transactions')
-        ->name('transactions.index');
+    // F-04: Transaksi & Status Pesanan (Kevin) — dapat diakses Pemilik & Staf
+    Route::resource('transactions', TransactionController::class)->only(['index', 'create', 'store', 'show']);
+    Route::patch('transactions/{transaction}/status', [OrderStatusController::class, 'update'])
+        ->name('transactions.status.update');
 
     Route::middleware('role:pemilik')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
