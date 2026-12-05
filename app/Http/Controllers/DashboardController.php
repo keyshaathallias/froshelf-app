@@ -78,7 +78,7 @@ class DashboardController extends Controller
             $rawDaily = DB::table('transactions')
                 ->selectRaw('DATE(created_at) as tanggal, SUM(total_harga) as total')
                 ->where('created_at', '>=', $start7Days)
-                ->groupBy('tanggal')
+                ->groupBy(DB::raw('DATE(created_at)'))
                 ->pluck('total', 'tanggal');
 
             $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];

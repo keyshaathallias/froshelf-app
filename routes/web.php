@@ -6,8 +6,8 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuidanceController;
 use App\Http\Controllers\OrderStatusController;
-use App\Http\Controllers\PlaceholderController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Http\Request;
@@ -47,10 +47,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('suppliers', SupplierController::class);
         Route::resource('customers', CustomerController::class);
 
-        // Laporan (Afif) - jangan dihapus
-        Route::get('/reports', [PlaceholderController::class, 'show'])
-            ->defaults('module', 'reports')
-            ->name('reports.index');
+        // F-08: Laporan & Export (Afif)
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');
+        Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
     });
 
     // Staf & Pemilik dapat melihat daftar produk & lokasi freezer (read-only untuk Staf)

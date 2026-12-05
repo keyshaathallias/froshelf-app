@@ -7,17 +7,29 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Services\TransaksiService;
+use Illuminate\Http\Request;
 
 class TransactionController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $transactions = Transaction::with('customer')
-            ->latest('tanggal')
-            ->latest('id')
-            ->paginate(10);
+        $filters = [
+            'kanal' => $request->input('kanal'),
+            'metode_bayar' => $request->input('metode_bayar'),
+            'tipe_harga' => $request->input('tipe_harga'),
+            'status' => $request->input('status'),
+            'tanggal_dari' => $request->input('tanggal_dari'),
+            'tanggal_sampai' => $request->input('tanggal_sampai'),
+        ];
 
-        return view('transactions.index', compact('transactions'));
+        $transactions = Transaction::with('customer')
+            ->search($request->input('search'))
+            ->filterCriteria($filters)
+            ->sortDynamic($request->input('sort'), $request->input('direction'))
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('transactions.index', compact('transactions', 'filters'));
     }
 
     public function create()
