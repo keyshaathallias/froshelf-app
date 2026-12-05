@@ -40,6 +40,72 @@ class Transaction extends Model
         return $this->hasMany(TransactionDetail::class);
     }
 
+    public function scopeSearch($query, ?string $term)
+    {
+        if (blank($term)) {
+            return $query;
+        }
+
+        $keyword = trim($term);
+
+        return $query->where(function ($q) use ($keyword) {
+            $q->where('nomor_transaksi', 'like', "%{$keyword}%")
+                ->orWhere('nama_pemesan', 'like', "%{$keyword}%");
+        });
+    }
+
+    public function scopeFilterCriteria($query, array $filters)
+    {
+        if (!empty($filters['kanal'])) {
+            $query->where('kanal', $filters['kanal']);
+        }
+
+        if (!empty($filters['metode_bayar'])) {
+            $query->where('metode_bayar', $filters['metode_bayar']);
+        }
+
+        if (!empty($filters['tipe_harga'])) {
+            $query->where('tipe_harga', $filters['tipe_harga']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['tanggal_dari'])) {
+            $query->whereDate('tanggal', '>=', $filters['tanggal_dari']);
+        }
+
+        if (!empty($filters['tanggal_sampai'])) {
+            $query->whereDate('tanggal', '<=', $filters['tanggal_sampai']);
+        }
+
+        return $query;
+    }
+
+    public function scopeSortDynamic($query, ?string $sort, ?string $direction)
+    {
+        $allowedColumns = [
+            'nomor_transaksi' => 'nomor_transaksi',
+            'tanggal' => 'tanggal',
+            'nama_pemesan' => 'nama_pemesan',
+            'kanal' => 'kanal',
+            'metode_bayar' => 'metode_bayar',
+            'tipe_harga' => 'tipe_harga',
+            'total_harga' => 'total_harga',
+            'status' => 'status',
+        ];
+
+        $column = $allowedColumns[$sort ?? ''] ?? null;
+        $dir = strtolower($direction ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        if (!$column) {
+            return $query->latest('tanggal')->latest('id');
+        }
+
+        return $query->orderBy($column, $dir)->orderByDesc('id');
+    }
+
     /** Nomor unik per hari, contoh: FS-20261201-0001. Panggil di dalam DB::transaction. */
     public static function generateNomor(): string
     {

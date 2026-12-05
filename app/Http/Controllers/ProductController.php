@@ -8,10 +8,25 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with('category')->latest()->paginate(10);
-        return view('products.index', compact('products'));
+        $filters = [
+            'category_id' => $request->input('category_id'),
+            'lokasi_penyimpanan' => $request->input('lokasi_penyimpanan'),
+            'status_stok' => $request->input('status_stok'),
+            'status_expired' => $request->input('status_expired'),
+        ];
+
+        $products = Product::with('category')
+            ->search($request->input('search'))
+            ->filterCriteria($filters)
+            ->sortDynamic($request->input('sort'), $request->input('direction'))
+            ->paginate(10)
+            ->withQueryString();
+
+        $categories = Category::orderBy('nama_kategori')->get();
+
+        return view('products.index', compact('products', 'categories', 'filters'));
     }
 
     public function create()
