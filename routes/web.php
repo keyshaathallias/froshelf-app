@@ -7,7 +7,6 @@ use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuidanceController;
 use App\Http\Controllers\OrderStatusController;
-use App\Http\Controllers\PlaceholderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SupplierController;
