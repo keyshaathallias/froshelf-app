@@ -36,12 +36,17 @@ class DashboardController extends Controller
         };
 
         $omzetPeriode = 0;
+        $omzetToko = 0;
+        $omzetWa = 0;
         $omzetKemarin = 0;
         $omzetChangePercent = null;
         $totalTransaksi = 0;
         $transaksiToko = 0;
         $transaksiWa = 0;
-        $pesananWaAktif = 0;
+        $transaksiWeb = 0;
+        $pesananAktif = 0;
+        $pesananMenunggu = 0;
+        $pesananDiproses = 0;
 
         $totalProduk = 0;
         $lowStockProducts = collect();
@@ -54,14 +59,22 @@ class DashboardController extends Controller
                 ->where('created_at', '>=', $rangeStart);
 
             $omzetPeriode = (int) (clone $baseQuery)->sum('total_harga');
+            $omzetToko = (int) (clone $baseQuery)->where('kanal', 'toko')->sum('total_harga');
+            $omzetWa = (int) (clone $baseQuery)->whereIn('kanal', ['wa', 'web'])->sum('total_harga');
             $totalTransaksi = (int) (clone $baseQuery)->count();
             $transaksiToko = (int) (clone $baseQuery)->where('kanal', 'toko')->count();
             $transaksiWa = (int) (clone $baseQuery)->where('kanal', 'wa')->count();
+            $transaksiWeb = (int) (clone $baseQuery)->where('kanal', 'web')->count();
 
-            $pesananWaAktif = (int) DB::table('transactions')
-                ->where('kanal', 'wa')
-                ->whereIn('status', ['menunggu', 'diproses', 'siap_diambil_dikirim'])
+            $pesananMenunggu = (int) DB::table('transactions')
+                ->whereIn('kanal', ['wa', 'web'])
+                ->where('status', 'menunggu')
                 ->count();
+            $pesananDiproses = (int) DB::table('transactions')
+                ->whereIn('kanal', ['wa', 'web'])
+                ->whereIn('status', ['diproses', 'siap_diambil_dikirim'])
+                ->count();
+            $pesananAktif = $pesananMenunggu + $pesananDiproses;
 
             if ($period === 'hari_ini') {
                 $omzetKemarin = (int) DB::table('transactions')
@@ -73,13 +86,13 @@ class DashboardController extends Controller
                 }
             }
 
-            // Grafik Omzet 7 Hari Terakhir
+            // Grafik Omzet 7 Hari Terakhir (hindari bentrok nama kolom `transactions.tanggal` pada MySQL ONLY_FULL_GROUP_BY)
             $start7Days = $today->copy()->subDays(6)->startOfDay();
             $rawDaily = DB::table('transactions')
-                ->selectRaw('DATE(created_at) as tanggal, SUM(total_harga) as total')
+                ->selectRaw('DATE(created_at) as hari, SUM(total_harga) as total')
                 ->where('created_at', '>=', $start7Days)
-                ->groupBy('tanggal')
-                ->pluck('total', 'tanggal');
+                ->groupByRaw('DATE(created_at)')
+                ->pluck('total', 'hari');
 
             $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
             for ($i = 6; $i >= 0; $i--) {
@@ -144,11 +157,16 @@ class DashboardController extends Controller
             'hasProducts' => $hasProducts,
             'hasTransactions' => $hasTransactions,
             'omzetPeriode' => $omzetPeriode,
+            'omzetToko' => $omzetToko,
+            'omzetWa' => $omzetWa,
             'omzetChangePercent' => $omzetChangePercent,
             'totalTransaksi' => $totalTransaksi,
             'transaksiToko' => $transaksiToko,
             'transaksiWa' => $transaksiWa,
-            'pesananWaAktif' => $pesananWaAktif,
+            'transaksiWeb' => $transaksiWeb,
+            'pesananWaAktif' => $pesananAktif,
+            'pesananMenunggu' => $pesananMenunggu,
+            'pesananDiproses' => $pesananDiproses,
             'totalProduk' => $totalProduk,
             'totalAlerts' => $totalAlerts,
             'lowStockProducts' => $lowStockProducts,

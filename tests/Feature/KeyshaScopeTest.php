@@ -10,10 +10,11 @@ class KeyshaScopeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_is_redirected_to_login(): void
+    public function test_guest_is_redirected_to_catalog_on_root_and_to_login_on_protected_routes(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertRedirect(route('customer.order'));
         $this->get('/dashboard')->assertRedirect(route('login'));
+        $this->get('/transactions')->assertRedirect(route('login'));
         $this->get('/guidance')->assertRedirect(route('login'));
     }
 

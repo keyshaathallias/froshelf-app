@@ -1,4 +1,5 @@
 import './bootstrap';
+import QRCode from 'qrcode';
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Mobile More / Account Bottom Sheet (untuk layar < lg / 360px)
@@ -21,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     closeSheetButtons.forEach((btn) => btn.addEventListener('click', () => setSheetState(false)));
     mobileSheetBackdrop?.addEventListener('click', () => setSheetState(false));
 
-    // 2. Right-Edge Slide-Over Guidance Drawer (FR-00C)
+    // 2. Right-Edge Slide-Over Guidance Drawer (F-11 / FR-00C)
     const guidanceDrawer = document.getElementById('guidance-drawer');
     const guidanceBackdrop = document.getElementById('guidance-drawer-backdrop');
     const openGuidanceButtons = document.querySelectorAll('[data-open-guidance]');
@@ -41,15 +42,45 @@ document.addEventListener('DOMContentLoaded', () => {
     closeGuidanceButtons.forEach((btn) => btn.addEventListener('click', () => setGuidanceState(false)));
     guidanceBackdrop?.addEventListener('click', () => setGuidanceState(false));
 
+    // 3. Modal Generik (Verifikasi QR / Kode Pick-Up)
+    const setModalState = (modal, open) => {
+        if (!modal) return;
+        modal.classList.toggle('hidden', !open);
+        modal.setAttribute('aria-hidden', String(!open));
+        document.body.classList.toggle('overflow-hidden', open);
+        if (open) {
+            const firstInput = modal.querySelector('input:not([type="hidden"])');
+            firstInput?.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-open-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const modalId = btn.getAttribute('data-open-modal');
+            const modal = modalId ? document.getElementById(modalId) : null;
+            setModalState(modal, true);
+        });
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const modal = btn.closest('[role="dialog"]');
+            setModalState(modal, false);
+        });
+    });
+
     // Tutup overlay dengan Escape
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             setSheetState(false);
             setGuidanceState(false);
+            document.querySelectorAll('[role="dialog"]:not(.hidden)').forEach((modal) => {
+                setModalState(modal, false);
+            });
         }
     });
 
-    // 3. Toggle lihat/sembunyikan kata sandi di halaman Login
+    // 4. Toggle lihat/sembunyikan kata sandi di halaman Login
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
         button.addEventListener('click', () => {
             const targetId = button.getAttribute('data-toggle-password');
@@ -66,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Isi cepat akun demo pada halaman Login
+    // 5. Isi cepat akun demo pada halaman Login
     document.querySelectorAll('[data-demo-email]').forEach((button) => {
         button.addEventListener('click', () => {
             const emailInput = document.getElementById('email');
@@ -81,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 5. Segmented Role Switcher pada halaman Pusat Panduan (/guidance)
+    // 6. Segmented Role Switcher pada halaman Pusat Panduan (/guidance)
     const guidanceTabs = document.querySelectorAll('[data-guidance-tab]');
     const guidancePanels = document.querySelectorAll('[data-guidance-panel]');
 
@@ -90,11 +121,10 @@ document.addEventListener('DOMContentLoaded', () => {
             guidanceTabs.forEach((tab) => {
                 const isActive = tab.getAttribute('data-guidance-tab') === role;
                 tab.setAttribute('aria-selected', String(isActive));
-                tab.classList.toggle('bg-white', isActive);
-                tab.classList.toggle('text-slate-900', isActive);
-                tab.classList.toggle('shadow-xs', isActive);
-                tab.classList.toggle('text-slate-600', !isActive);
-                tab.classList.toggle('hover:text-slate-900', !isActive);
+                tab.classList.toggle('bg-[#EFF6FF]', isActive);
+                tab.classList.toggle('text-[#2563EB]', isActive);
+                tab.classList.toggle('text-[#475569]', !isActive);
+                tab.classList.toggle('hover:text-[#0F172A]', !isActive);
             });
 
             guidancePanels.forEach((panel) => {
@@ -111,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 6. Accordion FAQ pada halaman Pusat Panduan
+    // 7. Accordion FAQ pada halaman Pusat Panduan
     document.querySelectorAll('[data-faq-trigger]').forEach((trigger) => {
         trigger.addEventListener('click', () => {
             const contentId = trigger.getAttribute('aria-controls');
@@ -126,10 +156,30 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 7. Tombol tutup notifikasi flash
+    // 8. Tombol tutup notifikasi flash
     document.querySelectorAll('[data-dismiss]').forEach((button) => {
         button.addEventListener('click', () => {
             button.closest('[data-dismissible]')?.remove();
         });
+    });
+
+    // 9. Render QR Code SVG nyata offline (untuk Bukti Pesanan Pick-Up F-12)
+    document.querySelectorAll('[data-qr-code]').forEach(async (container) => {
+        const value = container.getAttribute('data-qr-code');
+        if (!value) return;
+        try {
+            const svg = await QRCode.toString(value, {
+                type: 'svg',
+                margin: 1,
+                width: 176,
+                color: {
+                    dark: '#0f172a',
+                    light: '#ffffff',
+                },
+            });
+            container.innerHTML = svg;
+        } catch {
+            // Fallback tetap tampilkan kode teks jika render SVG gagal
+        }
     });
 });

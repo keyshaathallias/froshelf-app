@@ -140,6 +140,7 @@ class DatabaseSeeder extends Seeder
         $produk = [
             [
                 'kode_sku' => 'NGS-001', 'nama_produk' => 'Nugget Ayam 500g',
+                'gambar' => 'images/storefront/nugget.jpg',
                 'category_id' => $catNugget,
                 'harga_normal' => 25000, 'harga_reseller' => 22000,
                 'stok_saat_ini' => 50, 'stok_minimum' => 10,
@@ -147,6 +148,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'NGS-002', 'nama_produk' => 'Nugget Sapi 500g',
+                'gambar' => 'images/storefront/nugget-sapi.jpg',
                 'category_id' => $catNugget,
                 'harga_normal' => 30000, 'harga_reseller' => 27000,
                 'stok_saat_ini' => 40, 'stok_minimum' => 10,
@@ -154,6 +156,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'SOS-001', 'nama_produk' => 'Sosis Ayam 500g',
+                'gambar' => 'images/storefront/sosis.jpg',
                 'category_id' => $catNugget,
                 'harga_normal' => 28000, 'harga_reseller' => 25000,
                 'stok_saat_ini' => 35, 'stok_minimum' => 8,
@@ -161,6 +164,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'BSO-001', 'nama_produk' => 'Bakso Sapi 250g',
+                'gambar' => 'images/storefront/bakso.jpg',
                 'category_id' => $catBakso,
                 'harga_normal' => 20000, 'harga_reseller' => 18000,
                 'stok_saat_ini' => 60, 'stok_minimum' => 15,
@@ -168,6 +172,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'OTK-001', 'nama_produk' => 'Otak-otak Ikan 200g',
+                'gambar' => 'images/storefront/otak.jpg',
                 'category_id' => $catBakso,
                 'harga_normal' => 15000, 'harga_reseller' => 13000,
                 'stok_saat_ini' => 45, 'stok_minimum' => 12,
@@ -175,6 +180,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'KNT-001', 'nama_produk' => 'Kentang Goreng 1kg',
+                'gambar' => 'images/storefront/kentang.jpg',
                 'category_id' => $catKentang,
                 'harga_normal' => 22000, 'harga_reseller' => 19000,
                 'stok_saat_ini' => 70, 'stok_minimum' => 20,
@@ -182,6 +188,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'KNT-002', 'nama_produk' => 'Kentang Wedges 500g',
+                'gambar' => 'images/storefront/wedges.jpg',
                 'category_id' => $catKentang,
                 'harga_normal' => 18000, 'harga_reseller' => 16000,
                 'stok_saat_ini' => 55, 'stok_minimum' => 15,
@@ -189,6 +196,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'SSS-001', 'nama_produk' => 'Saus Sambal 250ml',
+                'gambar' => 'images/storefront/saus-sambal.jpg',
                 'category_id' => $catSaus,
                 'harga_normal' => 8000, 'harga_reseller' => 7000,
                 'stok_saat_ini' => 100, 'stok_minimum' => 25,
@@ -196,6 +204,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'SSS-002', 'nama_produk' => 'Saus Tomat 250ml',
+                'gambar' => 'images/storefront/saus-tomat.jpg',
                 'category_id' => $catSaus,
                 'harga_normal' => 8000, 'harga_reseller' => 7000,
                 'stok_saat_ini' => 90, 'stok_minimum' => 25,
@@ -203,6 +212,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'kode_sku' => 'BMB-001', 'nama_produk' => 'Bumbu Kaldu 100g',
+                'gambar' => 'images/storefront/bumbu.jpg',
                 'category_id' => $catSaus,
                 'harga_normal' => 5000, 'harga_reseller' => 4000,
                 'stok_saat_ini' => 120, 'stok_minimum' => 30,

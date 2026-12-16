@@ -4,239 +4,283 @@
 @section('page_title', 'Panduan Pakai')
 
 @section('content')
-    {{-- Calm Help-Center Header + Segmented Role Switcher --}}
-    <section class="flex flex-col gap-4 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div class="max-w-xl">
-            <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900 sm:text-2xl">
+    {{-- 1. Header + Pill Role Switcher --}}
+    <section class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="max-w-2xl">
+            <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
                 Panduan Pakai FroShelf
             </h1>
-            <p class="mt-1.5 text-sm leading-relaxed text-slate-500">
-                Ikuti langkah berurutan dari atas ke bawah dengan bahasa sehari-hari untuk mencatat transaksi, pesanan WhatsApp, dan mengecek stok freezer.
+            <p class="mt-1 text-[14px] leading-[20px] text-[#475569]">
+                Langkah singkat operasional harian untuk mencatat transaksi, pesanan WhatsApp, dan cek stok freezer.
             </p>
         </div>
 
-        {{-- Segmented Control --}}
-        <div class="inline-flex self-start rounded-lg border border-slate-200/80 bg-slate-100/70 p-0.5 text-xs font-medium sm:self-auto"
+        <div class="inline-flex self-start rounded-full border border-[#E2E8F0] bg-white p-1 text-[12px] font-semibold sm:self-auto shadow-xs"
              role="tablist"
              aria-label="Pilih peran panduan">
             <button type="button"
                     role="tab"
                     data-guidance-tab="staf"
                     aria-selected="{{ $activeTab === 'staf' ? 'true' : 'false' }}"
-                    class="rounded-md px-3.5 py-1.5 transition-colors {{ $activeTab === 'staf' ? 'bg-white text-slate-900 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                    class="rounded-full px-4 py-2 transition-colors {{ $activeTab === 'staf' ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:text-[#0F172A]' }}">
                 Panduan Staf / Kasir
             </button>
             <button type="button"
                     role="tab"
                     data-guidance-tab="pemilik"
                     aria-selected="{{ $activeTab === 'pemilik' ? 'true' : 'false' }}"
-                    class="rounded-md px-3.5 py-1.5 transition-colors {{ $activeTab === 'pemilik' ? 'bg-white text-slate-900 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                    class="rounded-full px-4 py-2 transition-colors {{ $activeTab === 'pemilik' ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:text-[#0F172A]' }}">
                 Panduan Pemilik
             </button>
         </div>
     </section>
 
-    {{-- PANEL 1: STAF / KASIR (Linear ke bawah, rata tengah) --}}
-    <section data-guidance-panel="staf" class="{{ $activeTab === 'staf' ? '' : 'hidden' }} mx-auto max-w-3xl">
-        <ol class="space-y-4">
-            {{-- Langkah 1 --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">1</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Mencatat Pembeli Datang ke Toko</h2>
-                        <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>a. Buka menu <strong class="font-medium text-slate-900">Kasir &amp; Transaksi</strong> lalu pilih kanal <strong class="font-medium text-slate-900">Langsung di Toko</strong>.</li>
-                            <li>b. Pilih tipe harga (<strong class="font-medium text-slate-900">Normal</strong> atau <strong class="font-medium text-slate-900">Reseller</strong>) dan masukkan produk beserta jumlahnya.</li>
-                            <li>c. Pilih metode bayar (<strong class="font-medium text-slate-900">Tunai / Transfer / QRIS</strong>) lalu simpan — stok terpotong otomatis.</li>
-                        </ol>
-                        <div class="mt-4">
-                            <a href="{{ route('transactions.index') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                Buka Kasir &amp; Transaksi →
-                            </a>
-                        </div>
-                    </div>
+    {{-- 2. PANEL 1: STAF / KASIR (2x2 Grid) --}}
+    <section data-guidance-panel="staf" class="{{ $activeTab === 'staf' ? '' : 'hidden' }} grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {{-- Card 01 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">01</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#2563EB]" aria-hidden="true">point_of_sale</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Mencatat Pembeli Datang ke Toko</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Buka menu <strong class="font-semibold text-[#0F172A]">Kasir &amp; Transaksi</strong> lalu pilih kanal <strong class="font-semibold text-[#0F172A]">Toko</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Pilih tipe harga (<strong class="font-semibold text-[#0F172A]">Normal</strong> atau <strong class="font-semibold text-[#0F172A]">Reseller</strong>) dan masukkan produk beserta jumlahnya.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Pilih metode bayar (<strong class="font-semibold text-[#0F172A]">Tunai / Transfer / QRIS</strong>) lalu simpan — stok terpotong otomatis.</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-1">
+                <a href="{{ route('transactions.index') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                    Buka Kasir &amp; Transaksi →
+                </a>
+            </div>
+        </div>
 
-            {{-- Langkah 2 --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">2</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Mencatat Pesanan WhatsApp &amp; GoSend</h2>
-                        <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>a. Pilih kanal <strong class="font-medium text-slate-900">WhatsApp</strong>, isi nama pemesan &amp; nomor WA.</li>
-                            <li>b. Pilih <strong class="font-medium text-slate-900">Ambil di Toko</strong> atau <strong class="font-medium text-slate-900">Kirim GoSend</strong> (isi alamat &amp; ongkir).</li>
-                            <li>c. Geser status pesanan bertahap agar seluruh kasir tahu progresnya:</li>
-                        </ol>
-                        <div class="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-700">
-                            <span class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">Menunggu</span>
-                            <span class="text-slate-300" aria-hidden="true">→</span>
-                            <span class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">Diproses</span>
-                            <span class="text-slate-300" aria-hidden="true">→</span>
-                            <span class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1">Siap / GoSend</span>
-                            <span class="text-slate-300" aria-hidden="true">→</span>
-                            <span class="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[#2563EB]">Selesai</span>
-                        </div>
-                        <div class="mt-4">
-                            <a href="{{ route('transactions.index') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                Lihat Daftar Pesanan WA →
-                            </a>
-                        </div>
-                    </div>
+        {{-- Card 02 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">02</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#2563EB]" aria-hidden="true">chat</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Memproses Pesanan WhatsApp</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Catat pesanan masuk dari WhatsApp (<strong class="font-semibold text-[#0F172A]">Ambil di Toko</strong> atau <strong class="font-semibold text-[#0F172A]">GoSend</strong> + ongkir).</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Geser status pesanan bertahap langsung di daftar transaksi:</span>
+                    </li>
+                </ul>
+                <div class="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-[#475569]">
+                    <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Menunggu</span>
+                    <span class="text-[#94A3B8]" aria-hidden="true">→</span>
+                    <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Diproses</span>
+                    <span class="text-[#94A3B8]" aria-hidden="true">→</span>
+                    <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Siap / GoSend</span>
+                    <span class="text-[#94A3B8]" aria-hidden="true">→</span>
+                    <span class="rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[#2563EB]">Selesai</span>
+                </div>
+            </div>
+            <div class="pt-1">
+                <a href="{{ route('transactions.index') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                    Lihat Antrean Pesanan →
+                </a>
+            </div>
+        </div>
 
-            {{-- Langkah 3 --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">3</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Cek Stok &amp; Lokasi Freezer</h2>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                            Gunakan penanda lokasi di halaman <strong class="font-medium text-slate-900">Produk &amp; Stok</strong> agar tidak perlu membuka semua freezer:
-                        </p>
-                        <ul class="mt-3 space-y-2 text-xs text-slate-600 sm:text-sm">
-                            <li class="flex items-center gap-2">
-                                <span class="h-2 w-2 shrink-0 rounded-full bg-blue-600"></span>
-                                <span><strong class="font-semibold text-slate-900">Freezer 1:</strong> Nugget, sosis, dan produk terlaris harian.</span>
-                            </li>
-                            <li class="flex items-center gap-2">
-                                <span class="h-2 w-2 shrink-0 rounded-full bg-sky-500"></span>
-                                <span><strong class="font-semibold text-slate-900">Freezer 2:</strong> Bakso, olahan seafood, dan kentang beku.</span>
-                            </li>
-                            <li class="flex items-center gap-2">
-                                <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500"></span>
-                                <span><strong class="font-semibold text-slate-900">Gudang Kering:</strong> Saus, mayones, bumbu, dan kemasan.</span>
-                            </li>
-                        </ul>
-                        <div class="mt-4">
-                            <a href="{{ route('products.index') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                Cek Daftar Produk →
-                            </a>
-                        </div>
-                    </div>
+        {{-- Card 03 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">03</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#2563EB]" aria-hidden="true">ac_unit</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Cek Stok &amp; Lokasi Freezer</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span><strong class="font-semibold text-[#0F172A]">Freezer 1:</strong> Nugget, sosis, dan produk terlaris harian.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7]"></span>
+                        <span><strong class="font-semibold text-[#0F172A]">Freezer 2:</strong> Bakso, olahan ikan, dan kentang beku.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]"></span>
+                        <span><strong class="font-semibold text-[#0F172A]">Gudang Kering:</strong> Saus, mayones, bumbu, dan kemasan.</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-1">
+                <a href="{{ route('products.index') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                    Cek Daftar Produk →
+                </a>
+            </div>
+        </div>
 
-            {{-- Langkah 4 --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">4</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Jika Muncul Pesan Stok Kurang</h2>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                            Pesan merah saat menyimpan transaksi bukan error sistem — FroShelf mencegah stok menjadi minus dan menjaga kas tetap cocok:
-                        </p>
-                        <ul class="mt-3 space-y-2 text-sm text-slate-600">
-                            <li>• <strong class="font-medium text-slate-900">Stok tidak cukup:</strong> Cek fisik freezer, lalu lapor Ibu Shelly jika stok baru masuk belum diinput.</li>
-                            <li>• <strong class="font-medium text-slate-900">Uang tunai kurang:</strong> Pastikan uang diterima minimal sama dengan total tagihan.</li>
-                        </ul>
-                        <p class="mt-4 text-xs text-slate-500">
-                            Butuh bantuan cepat di halaman lain? Klik tombol <strong class="text-slate-700">Panduan Cara Pakai</strong> di kanan atas.
-                        </p>
+        {{-- Card 04 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#DCFCE7] text-[12px] font-bold text-[#059669] tabular-nums">04</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#059669]" aria-hidden="true">verified_user</span>
+                </div>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Jika Muncul Pesan Stok Kurang</h2>
+                <div class="space-y-2.5">
+                    <div class="rounded-[12px] border border-[#E2E8F0] bg-[#F7F8FC] p-3.5">
+                        <p class="text-[13px] font-semibold text-[#2563EB]">Stok Tidak Cukup</p>
+                        <p class="mt-0.5 text-[12px] leading-[18px] text-[#475569]">Cek fisik freezer, lalu lapor Ibu Shelly jika stok baru masuk belum diinput.</p>
+                    </div>
+                    <div class="rounded-[12px] border border-[#E2E8F0] bg-[#F7F8FC] p-3.5">
+                        <p class="text-[13px] font-semibold text-[#0F172A]">Uang Tunai Kurang</p>
+                        <p class="mt-0.5 text-[12px] leading-[18px] text-[#475569]">Pastikan nominal uang diterima minimal sama dengan total tagihan.</p>
                     </div>
                 </div>
-            </li>
-        </ol>
+            </div>
+        </div>
     </section>
 
-    {{-- PANEL 2: PEMILIK TOKO (Linear ke bawah, rata tengah) --}}
-    <section data-guidance-panel="pemilik" class="{{ $activeTab === 'pemilik' ? '' : 'hidden' }} mx-auto max-w-3xl">
-        <ol class="space-y-4">
-            {{-- Langkah 1 Pemilik --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">1</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Membaca Dashboard &amp; Peringatan Harian</h2>
-                        <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>a. Cek <strong class="font-medium text-slate-900">Omzet Hari Ini</strong> dan grafik 7 hari untuk melihat tren penjualan toko.</li>
-                            <li>b. Lihat tabel <strong class="font-medium text-slate-900">Peringatan Stok Menipis</strong> agar bisa segera pesan ulang ke supplier.</li>
-                            <li>c. Pantau <strong class="font-medium text-slate-900">Produk Mendekati Expired</strong> (≤ 30 hari) untuk prioritas penjualan lebih dulu.</li>
-                        </ol>
-                        @if (auth()->user()?->isPemilik())
-                            <div class="mt-4">
-                                <a href="{{ route('dashboard') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                    Buka Dashboard →
-                                </a>
-                            </div>
-                        @endif
-                    </div>
+    {{-- 3. PANEL 2: PEMILIK TOKO (2x2 Grid) --}}
+    <section data-guidance-panel="pemilik" class="{{ $activeTab === 'pemilik' ? '' : 'hidden' }} grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {{-- Card 01 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">01</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#2563EB]" aria-hidden="true">dashboard</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Membaca Dashboard &amp; Peringatan Harian</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Cek total omzet harian serta grafik tren penjualan 7 hari terakhir secara sekilas.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Pantau tabel <strong class="font-semibold text-[#0F172A]">Stok Menipis</strong> agar produk terlaris segera di-restock sebelum habis.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Prioritaskan <strong class="font-semibold text-[#0F172A]">Produk Mendekati Expired (&le; 30 hari)</strong> untuk promo atau rotasi etalase.</span>
+                    </li>
+                </ul>
+            </div>
+            @if (auth()->user()?->isPemilik())
+                <div class="pt-1">
+                    <a href="{{ route('dashboard') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                        Buka Dashboard →
+                    </a>
+                </div>
+            @endif
+        </div>
 
-            {{-- Langkah 2 Pemilik --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">2</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Mengatur Harga Normal, Reseller &amp; Stok</h2>
-                        <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>a. Buka menu <strong class="font-medium text-slate-900">Produk &amp; Stok</strong> untuk tambah SKU, perbarui stok masuk, atau ubah tanggal expired.</li>
-                            <li>b. Isi <strong class="font-medium text-slate-900">Harga Normal</strong> dan <strong class="font-medium text-slate-900">Harga Reseller</strong> sekaligus agar kasir tinggal pilih.</li>
-                            <li>c. Tentukan <strong class="font-medium text-slate-900">Stok Minimum</strong> sebagai batas peringatan otomatis di Dashboard.</li>
-                        </ol>
-                        <div class="mt-4">
-                            <a href="{{ route('products.index') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                Kelola Produk &amp; Stok →
-                            </a>
-                        </div>
-                    </div>
+        {{-- Card 02 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">02</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#0284C7]" aria-hidden="true">inventory_2</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Mengatur Harga Normal, Reseller &amp; Stok</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Tambahkan SKU produk beserta lokasi simpan: <strong class="font-semibold text-[#0F172A]">Freezer 1</strong>, <strong class="font-semibold text-[#0F172A]">Freezer 2</strong>, atau <strong class="font-semibold text-[#0F172A]">Gudang Kering</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Isi <strong class="font-semibold text-[#0F172A]">Harga Normal</strong> untuk pembeli eceran dan <strong class="font-semibold text-[#0F172A]">Harga Reseller</strong> untuk mitra warung.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Atur <strong class="font-semibold text-[#0F172A]">Stok Minimum</strong> di setiap produk supaya peringatan otomatis muncul saat stok turun.</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-1">
+                <a href="{{ route('products.index') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                    Kelola Produk &amp; Stok →
+                </a>
+            </div>
+        </div>
 
-            {{-- Langkah 3 Pemilik --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">3</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Mengunduh Laporan CSV &amp; PDF</h2>
-                        <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>a. Buka menu <strong class="font-medium text-slate-900">Rekap Laporan</strong> (khusus akun Pemilik).</li>
-                            <li>b. Filter berdasarkan tanggal, kanal penjualan, atau metode pembayaran (Tunai / Transfer / QRIS).</li>
-                            <li>c. Klik <strong class="font-medium text-slate-900">Export CSV</strong> untuk Excel atau <strong class="font-medium text-slate-900">Export PDF</strong> untuk arsip cetak.</li>
-                        </ol>
-                        @if (auth()->user()?->isPemilik())
-                            <div class="mt-4">
-                                <a href="{{ route('reports.index') }}" class="text-xs font-semibold text-[#2563EB] hover:text-blue-800">
-                                    Buka Rekap Laporan →
-                                </a>
-                            </div>
-                        @endif
-                    </div>
+        {{-- Card 03 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[12px] font-bold text-[#2563EB] tabular-nums">03</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#4F46E5]" aria-hidden="true">description</span>
                 </div>
-            </li>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Mengunduh Laporan CSV &amp; PDF</h2>
+                <ul class="space-y-2.5 text-[13px] leading-[20px] text-[#475569]">
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Buka halaman <strong class="font-semibold text-[#0F172A]">Rekap Laporan</strong> (khusus Pemilik) untuk cek ringkasan omzet berkala.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Pilih rentang tanggal, kanal (<strong class="font-semibold text-[#0F172A]">Toko / WhatsApp</strong>), serta metode bayar yang ingin diperiksa.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
+                        <span>Klik <strong class="font-semibold text-[#0F172A]">Export CSV</strong> atau <strong class="font-semibold text-[#0F172A]">Export PDF</strong> untuk arsip pembukuan &amp; cocokkan uang fisik laci kasir.</span>
+                    </li>
+                </ul>
+            </div>
+            @if (auth()->user()?->isPemilik())
+                <div class="pt-1">
+                    <a href="{{ route('reports.index') }}" class="text-[13px] font-semibold text-[#2563EB] hover:underline">
+                        Buka Rekap Laporan →
+                    </a>
+                </div>
+            @endif
+        </div>
 
-            {{-- Langkah 4 Pemilik --}}
-            <li class="rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-                <div class="flex items-start gap-4">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">4</span>
-                    <div class="min-w-0 flex-1">
-                        <h2 class="text-base font-semibold text-slate-900">Pembagian Hak Akses Pemilik &amp; Staf</h2>
-                        <ul class="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-                            <li>• <strong class="font-medium text-slate-900">Pemilik:</strong> Akses penuh ke Dashboard omzet, Rekap Laporan, Data Toko, dan Kasir.</li>
-                            <li>• <strong class="font-medium text-slate-900">Staf / Kasir:</strong> Fokus ke Kasir &amp; Transaksi, cek Produk &amp; Lokasi Freezer, dan Panduan. Akses omzet/laporan diblokir otomatis (403).</li>
-                        </ul>
-                        <p class="mt-4 text-xs text-slate-500">
-                            Pastikan staf selalu login memakai akun Staf masing-masing.
-                        </p>
+        {{-- Card 04 --}}
+        <div class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#DCFCE7] text-[12px] font-bold text-[#059669] tabular-nums">04</span>
+                    <span class="material-symbols-outlined text-[20px] text-[#059669]" aria-hidden="true">verified_user</span>
+                </div>
+                <h2 class="text-[16px] font-bold text-[#0F172A]">Pembagian Hak Akses Pemilik &amp; Staf</h2>
+                <div class="space-y-2.5">
+                    <div class="rounded-[12px] border border-[#E2E8F0] bg-[#EFF6FF]/60 p-3.5">
+                        <p class="text-[13px] font-semibold text-[#2563EB]">Pemilik</p>
+                        <p class="mt-0.5 text-[12px] leading-[18px] text-[#475569]">Akses penuh Dashboard omzet, Rekap Laporan, Data Toko, dan Kasir.</p>
+                    </div>
+                    <div class="rounded-[12px] border border-[#E2E8F0] bg-[#F7F8FC] p-3.5">
+                        <p class="text-[13px] font-semibold text-[#0F172A]">Staf / Kasir</p>
+                        <p class="mt-0.5 text-[12px] leading-[18px] text-[#475569]">Fokus Kasir &amp; Transaksi, cek Produk &amp; Lokasi Freezer, dan Panduan. Akses omzet/laporan diblokir otomatis (403).</p>
                     </div>
                 </div>
-            </li>
-        </ol>
+            </div>
+        </div>
     </section>
 
-    {{-- Minimal FAQ Accordion --}}
-    <section class="mx-auto max-w-3xl rounded-xl border border-slate-200/80 bg-white p-5 sm:p-6">
-        <h2 class="text-sm font-semibold text-slate-900">Pertanyaan yang Sering Ditanyakan</h2>
+    {{-- 4. Full-Width FAQ Accordion --}}
+    <section class="rounded-[20px] border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <h2 class="text-[18px] font-bold text-[#0F172A]">Pertanyaan yang Sering Ditanyakan</h2>
 
         @php
             $faqs = [
                 [
                     'q' => 'Bagaimana jika lupa cara pakai saat sedang ramai melayani pembeli?',
-                    'a' => 'Klik tombol "Panduan Cara Pakai" di pojok kanan atas layar. Panel panduan ringkas akan muncul di sisi kanan tanpa menutup halaman yang sedang Anda buka.',
+                    'a' => 'Klik tombol ? Panduan Cepat di pojok kanan atas bar navigasi. Panel panduan ringkas akan muncul langsung di sisi kanan layar tanpa menutup halaman kasir atau transaksi yang sedang Anda buka.',
                 ],
                 [
                     'q' => 'Apakah stok freezer harus dikurangi manual setelah pembeli membayar?',
@@ -253,23 +297,19 @@
             ];
         @endphp
 
-        <div class="mt-3 divide-y divide-slate-100">
+        <div class="mt-4 divide-y divide-[#F1F5F9]">
             @foreach ($faqs as $idx => $faq)
-                <div class="py-3 first:pt-1 last:pb-0">
+                <div class="py-3.5 first:pt-1 last:pb-0">
                     <button type="button"
                             data-faq-trigger
                             aria-expanded="{{ $idx === 0 ? 'true' : 'false' }}"
                             aria-controls="faq-answer-{{ $idx }}"
-                            class="flex w-full items-center justify-between gap-4 py-1 text-left text-sm font-medium text-slate-900 hover:text-[#2563EB]">
+                            class="flex w-full items-center justify-between gap-4 py-1 text-left text-[14px] font-semibold text-[#0F172A] hover:text-[#2563EB] transition-colors">
                         <span>{{ $faq['q'] }}</span>
-                        <svg data-faq-icon
-                             class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 {{ $idx === 0 ? 'rotate-180' : '' }}"
-                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                        </svg>
+                        <span data-faq-icon class="material-symbols-outlined text-[18px] text-[#64748B] shrink-0 transition-transform duration-150 {{ $idx === 0 ? 'rotate-180' : '' }}" aria-hidden="true">expand_more</span>
                     </button>
                     <div id="faq-answer-{{ $idx }}"
-                         class="{{ $idx === 0 ? '' : 'hidden' }} pt-2 pr-6 text-sm leading-relaxed text-slate-600">
+                         class="{{ $idx === 0 ? '' : 'hidden' }} pt-2 pr-6 text-[13px] leading-[20px] text-[#475569]">
                         {{ $faq['a'] }}
                     </div>
                 </div>

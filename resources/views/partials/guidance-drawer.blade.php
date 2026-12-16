@@ -12,8 +12,8 @@
                 'body' => 'Lihat dua tabel di bagian bawah setiap pagi sebelum buka toko agar barang cepat habis bisa segera dipesan ke supplier.',
             ],
             [
-                'title' => 'Pantau Pesanan WA Aktif',
-                'body' => 'Angka Pesanan WA Aktif menunjukkan pesanan yang masih berjalan (Ambil di Toko / GoSend) agar tidak ada chat terlewat.',
+                'title' => 'Pantau Pesanan Online & WA Aktif',
+                'body' => 'Angka Pesanan Online & WA Aktif menunjukkan pesanan dari Web Pelanggan maupun WhatsApp yang belum selesai.',
             ],
             [
                 'title' => 'Unduh Rekap Harian',
@@ -21,20 +21,20 @@
             ],
         ];
     } elseif (str_starts_with($routeName, 'transactions.')) {
-        $drawerTitle = 'Panduan Kasir & Transaksi';
-        $drawerSubtitle = 'Langkah cepat mencatat pembeli di toko maupun pesanan WhatsApp.';
+        $drawerTitle = 'Panduan Kasir & Pesanan Online';
+        $drawerSubtitle = 'Langkah cepat mencatat pembeli di toko, pesanan WA, dan verifikasi Pick-Up.';
         $drawerSteps = [
             [
-                'title' => 'Pilih Kanal & Tipe Harga',
-                'body' => 'Pilih "Langsung di Toko" untuk pembeli di kasir atau "WhatsApp" untuk Ambil di Toko / GoSend, lalu pilih Harga Normal atau Reseller.',
+                'title' => 'Verifikasi Kode / QR Pick-Up',
+                'body' => 'Untuk pelanggan yang pesan lewat Katalog Online (/order) dan pilih Ambil di Toko, klik "Verifikasi QR / Kode Pick-Up" lalu masukkan kodenya.',
             ],
             [
-                'title' => 'Tambahkan Produk',
-                'body' => 'Sisa stok dan lokasi (Freezer 1, Freezer 2, Gudang Kering) tampil langsung. Stok berkurang otomatis saat disimpan.',
+                'title' => 'Proses Pengiriman GoSend / Kurir',
+                'body' => 'Saat memajukan status pesanan GoSend ke Dikirim, isi nama kurir & ongkir agar pelanggan bisa melihatnya di halaman bukti pesanan.',
             ],
             [
-                'title' => 'Perbarui Status Pesanan WA',
-                'body' => 'Geser status bertahap dari Menunggu → Diproses → Siap Diambil / GoSend → Selesai supaya staf lain tahu progresnya.',
+                'title' => 'Catat Transaksi Toko / WA Baru',
+                'body' => 'Klik + Catat Transaksi Baru untuk pembeli di kasir atau chat WhatsApp — stok otomatis terpotong saat disimpan.',
             ],
         ];
     } elseif (str_starts_with($routeName, 'products.')) {

@@ -7,10 +7,44 @@ use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $suppliers = Supplier::latest()->paginate(10);
-        return view('suppliers.index', compact('suppliers'));
+        $search = trim((string) $request->query('search', ''));
+        $termin = (string) $request->query('termin', '');
+        $sort = (string) $request->query('sort', 'az');
+
+        $query = Supplier::query();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_supplier', 'like', "%{$search}%")
+                    ->orWhere('nomor_telepon', 'like', "%{$search}%")
+                    ->orWhere('produk_dipasok', 'like', "%{$search}%");
+            });
+        }
+
+        if (in_array($termin, ['tunai', 'transfer', 'tempo'], true)) {
+            $query->where('termin_pembayaran', $termin);
+        }
+
+        match ($sort) {
+            'za' => $query->orderByDesc('nama_supplier'),
+            'newest' => $query->latest(),
+            default => $query->orderBy('nama_supplier'),
+        };
+
+        $suppliers = $query->paginate(10)->withQueryString();
+
+        $totalSupplier = Supplier::count();
+        $tunaiTransferCount = Supplier::whereIn('termin_pembayaran', ['tunai', 'transfer'])->count();
+        $tempoCount = Supplier::where('termin_pembayaran', 'tempo')->count();
+
+        return view('suppliers.index', compact(
+            'suppliers',
+            'totalSupplier',
+            'tunaiTransferCount',
+            'tempoCount'
+        ));
     }
 
     public function create()

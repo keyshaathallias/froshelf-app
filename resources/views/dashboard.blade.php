@@ -4,278 +4,340 @@
 @section('page_title', 'Dashboard')
 
 @section('content')
-    {{-- Calm Header Row + Segmented Period Switcher --}}
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h1 class="text-xl font-bold tracking-[-0.02em] text-slate-900 sm:text-2xl">
+    @php
+        $avgDaily = (int) round($dailyRevenue->avg('total'));
+        $yMax = max(100000, $maxDailyRevenue);
+        $formatShortRp = function (int $val): string {
+            if ($val >= 1000000) {
+                return 'Rp ' . rtrim(rtrim(number_format($val / 1000000, 2, ',', '.'), '0'), ',') . ' jt';
+            }
+            if ($val >= 1000) {
+                return 'Rp ' . number_format((int) round($val / 1000), 0, ',', '.') . ' rb';
+            }
+
+            return 'Rp ' . number_format($val, 0, ',', '.');
+        };
+        $donutColors = ['#2563EB', '#38BDF8', '#818CF8', '#BAE6FD', '#93C5FD'];
+        $circumference = 289.03;
+    @endphp
+
+    {{-- 1. Greeting & Action Row --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+            <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
                 Halo, {{ auth()->user()->name }}!
             </h1>
-            <p class="mt-1 text-sm text-slate-500">
-                Ringkasan penjualan dan kondisi stok Frozen Shelly · {{ $rangeLabel }}.
+            <p class="text-[14px] leading-[20px] text-[#475569]">
+                Ringkasan penjualan toko &amp; WhatsApp serta kondisi stok freezer · {{ $rangeLabel }}.
             </p>
         </div>
 
-        {{-- Clean Segmented Period Control --}}
-        <div class="inline-flex self-start rounded-lg border border-slate-200/80 bg-slate-100/70 p-0.5 text-xs font-medium sm:self-auto" role="group" aria-label="Filter periode">
-            @foreach ([
-                'hari_ini' => 'Hari Ini',
-                '7_hari' => '7 Hari',
-                'bulan_ini' => 'Bulan Ini',
-            ] as $key => $label)
-                <a href="{{ route('dashboard', ['periode' => $key]) }}"
-                   class="rounded-md px-3 py-1.5 transition-colors {{ $period === $key ? 'bg-white text-slate-900 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                    {{ $label }}
-                </a>
-            @endforeach
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+            {{-- Soft White Pill Segmented Switcher --}}
+            <div role="group" aria-label="Filter periode" class="inline-flex items-center p-1 rounded-full bg-white border border-[#CBD5E1]">
+                @foreach ([
+                    'hari_ini' => 'Hari Ini',
+                    '7_hari' => '7 Hari',
+                    'bulan_ini' => 'Bulan Ini',
+                ] as $key => $label)
+                    <a href="{{ route('dashboard', ['periode' => $key]) }}"
+                       class="px-4 py-1.5 rounded-full text-[12px] font-semibold transition-colors {{ $period === $key ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:text-[#0F172A]' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            {{-- Prominent Primary CTA --}}
+            <a href="{{ route('transactions.create') }}"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors shadow-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Catat Transaksi</span>
+            </a>
         </div>
     </div>
 
     {{-- Quiet 1-line Integration Note if teammate tables are not yet migrated --}}
     @if (! $hasProducts || ! $hasTransactions)
-        <p class="flex items-center gap-2 text-xs text-slate-500">
-            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600"></span>
+        <p class="flex items-center gap-2 text-xs text-[#475569]">
+            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
             <span>
                 Angka akan terisi otomatis setelah tabel
                 @if (! $hasProducts && ! $hasTransactions)
-                    <code class="font-mono text-slate-700">products</code> (Vany) &amp; <code class="font-mono text-slate-700">transactions</code> (Kevin)
+                    <code class="font-mono text-[#0F172A]">products</code> &amp; <code class="font-mono text-[#0F172A]">transactions</code>
                 @elseif (! $hasProducts)
-                    <code class="font-mono text-slate-700">products</code> (Vany)
+                    <code class="font-mono text-[#0F172A]">products</code>
                 @else
-                    <code class="font-mono text-slate-700">transactions</code> (Kevin)
+                    <code class="font-mono text-[#0F172A]">transactions</code>
                 @endif
                 digabungkan.
             </span>
         </p>
     @endif
 
-    {{-- 4 Uniform Flat KPI Cards --}}
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan metrik utama">
-        {{-- Omzet --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Omzet {{ $rangeLabel }}</span>
+    {{-- 2. 4-Column KPI Bento Row --}}
+    <section aria-label="Ringkasan metrik utama" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {{-- Card 1: Omzet --}}
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Omzet {{ $rangeLabel }}</span>
+                <span class="w-11 h-11 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] text-[#2563EB]" aria-hidden="true">payments</span>
+                </span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
+                    Rp {{ number_format($omzetPeriode, 0, ',', '.') }}
+                </span>
                 @if ($omzetChangePercent !== null)
-                    <span class="text-xs font-semibold tabular-nums {{ $omzetChangePercent >= 0 ? 'text-[#2563EB]' : 'text-rose-600' }}">
+                    <span class="text-[12px] font-semibold tabular-nums {{ $omzetChangePercent >= 0 ? 'text-[#2563EB]' : 'text-[#BA1A1A]' }}">
                         {{ $omzetChangePercent >= 0 ? '+' : '' }}{{ $omzetChangePercent }}%
                     </span>
                 @endif
             </div>
-            <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-slate-900 tabular-nums">
-                Rp {{ number_format($omzetPeriode, 0, ',', '.') }}
-            </p>
-            <p class="mt-1.5 text-xs text-slate-500">Total penjualan toko &amp; WhatsApp</p>
+            <span class="text-[12px] text-[#475569] tabular-nums">
+                Toko {{ $formatShortRp($omzetToko) }} · WA {{ $formatShortRp($omzetWa) }}
+            </span>
         </div>
 
-        {{-- Total Transaksi --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
-            <span class="text-xs font-medium text-slate-500">Total Transaksi</span>
-            <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-slate-900 tabular-nums">
+        {{-- Card 2: Total Transaksi --}}
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Total Transaksi</span>
+                <span class="w-11 h-11 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] text-[#2563EB]" aria-hidden="true">receipt_long</span>
+                </span>
+            </div>
+            <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">
                 {{ number_format($totalTransaksi, 0, ',', '.') }}
-            </p>
-            <p class="mt-1.5 text-xs text-slate-500">
-                {{ $transaksiToko }} di toko · {{ $transaksiWa }} via WhatsApp
-            </p>
+            </span>
+            <span class="text-[12px] text-[#475569] tabular-nums">
+                {{ $transaksiToko }} Toko · {{ $transaksiWa }} WA · {{ $transaksiWeb }} Web
+            </span>
         </div>
 
-        {{-- Pesanan WA Aktif --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Pesanan WA Aktif</span>
-                @if ($pesananWaAktif > 0)
-                    <span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>
-                @endif
+        {{-- Card 3: Pesanan WA Aktif --}}
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Pesanan WA Aktif</span>
+                <span class="w-11 h-11 rounded-[12px] bg-[#DBEAFE] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] text-[#1D4ED8]" aria-hidden="true">chat</span>
+                </span>
             </div>
-            <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-slate-900 tabular-nums">
+            <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">
                 {{ number_format($pesananWaAktif, 0, ',', '.') }}
-            </p>
-            <p class="mt-1.5 text-xs text-slate-500">Menunggu diproses / siap dikirim</p>
+            </span>
+            <span class="text-[12px] text-[#475569] tabular-nums">
+                {{ $pesananMenunggu }} menunggu · {{ $pesananDiproses }} diproses
+            </span>
         </div>
 
-        {{-- Peringatan Stok & Expired --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">Perlu Perhatian</span>
-                @if ($totalAlerts > 0)
-                    <span class="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true"></span>
-                @endif
+        {{-- Card 4: Perlu Perhatian --}}
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Perlu Perhatian</span>
+                <span class="w-11 h-11 rounded-[12px] bg-[#FFE4E6] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px] text-[#E11D48]" aria-hidden="true">warning</span>
+                </span>
             </div>
-            <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-slate-900 tabular-nums">
-                {{ number_format($totalAlerts, 0, ',', '.') }} <span class="text-sm font-medium text-slate-400">/ {{ $totalProduk }} SKU</span>
-            </p>
-            <p class="mt-1.5 text-xs text-slate-500">
+            <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
+                {{ number_format($totalAlerts, 0, ',', '.') }} / {{ $totalProduk }} SKU
+            </span>
+            <span class="text-[12px] text-[#475569] tabular-nums">
                 {{ $lowStockProducts->count() }} stok menipis · {{ $expiringProducts->count() }} dekat expired
-            </p>
+            </span>
         </div>
     </section>
 
-    {{-- Middle Row: 7-Day Revenue Bar Chart + Category Breakdown --}}
-    <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {{-- Left: Grafik Omzet 7 Hari Terakhir --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-8">
-            <div class="flex items-baseline justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-semibold text-slate-900">Omzet 7 Hari Terakhir</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Pergerakan total penjualan harian</p>
+    {{-- 3. Analytics 2-Column Row (8 cols / 4 cols) --}}
+    <section aria-label="Analitik penjualan" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {{-- Left Card (8 cols): Omzet 7 Hari Terakhir --}}
+        <div class="lg:col-span-8 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-5 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                    <h2 class="text-[18px] font-bold text-[#0F172A]">Omzet 7 Hari Terakhir</h2>
+                    <span class="text-[12px] text-[#475569]">Penjualan harian kasir toko &amp; WhatsApp</span>
                 </div>
-                <span class="text-xs font-medium text-slate-400">Harian</span>
+                <span class="px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold tabular-nums whitespace-nowrap">
+                    Rata-rata {{ $formatShortRp($avgDaily) }}/hari
+                </span>
             </div>
 
-            <div class="mt-6 flex h-48 items-end justify-between gap-2 border-b border-slate-100 pb-3 sm:gap-4">
-                @foreach ($dailyRevenue as $day)
-                    @php
-                        $heightPercent = $day['total'] > 0 ? max(8, (int) round(($day['total'] / $maxDailyRevenue) * 100)) : 3;
-                    @endphp
-                    <div class="group flex h-full flex-1 flex-col items-center justify-end gap-2">
-                        <span class="hidden text-[11px] font-medium text-slate-400 tabular-nums sm:block">
-                            {{ $day['total'] > 0 ? number_format($day['total'] / 1000, 0, ',', '.').'rb' : '0' }}
-                        </span>
-                        <div class="flex w-full max-w-[36px] flex-1 items-end">
-                            <div class="w-full rounded-t-md transition-colors duration-150 {{ $day['total'] > 0 ? 'bg-[#2563EB] group-hover:bg-[#1D4ED8]' : 'bg-slate-100' }}"
-                                 style="height: {{ $heightPercent }}%"
-                                 title="{{ $day['label'] }} ({{ $day['date'] }}): Rp {{ number_format($day['total'], 0, ',', '.') }}">
+            {{-- Airy Vertical Bar Chart --}}
+            <div class="relative flex gap-4 pt-4">
+                {{-- Y-Axis --}}
+                <div class="flex flex-col justify-between text-right pb-8 pr-1 text-[12px] text-[#475569] tabular-nums shrink-0 h-60">
+                    <span>{{ $formatShortRp($yMax) }}</span>
+                    <span>{{ $formatShortRp((int) round($yMax * 0.67)) }}</span>
+                    <span>{{ $formatShortRp((int) round($yMax * 0.33)) }}</span>
+                    <span>Rp 0</span>
+                </div>
+
+                {{-- Plot Area --}}
+                <div class="relative flex-1 min-w-0 flex flex-col">
+                    <div class="relative h-52 flex items-end justify-between gap-2 sm:gap-5 px-2 sm:px-4 border-b border-[#E2E8F0]">
+                        <div class="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-[#E2E8F0]"></div>
+                        <div class="pointer-events-none absolute inset-x-0 top-1/3 border-t border-dashed border-[#E2E8F0]"></div>
+                        <div class="pointer-events-none absolute inset-x-0 top-2/3 border-t border-dashed border-[#E2E8F0]"></div>
+
+                        @foreach ($dailyRevenue as $index => $day)
+                            @php
+                                $heightPercent = $day['total'] > 0 ? max(8, (int) round(($day['total'] / $yMax) * 100)) : 3;
+                                $isLatest = $index === $dailyRevenue->count() - 1;
+                            @endphp
+                            <div class="group relative flex-1 h-full flex items-end justify-center">
+                                <div class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 px-2.5 py-1 rounded-[10px] bg-[#0F172A] text-white text-[12px] font-semibold tabular-nums whitespace-nowrap z-10">
+                                    Rp {{ number_format($day['total'], 0, ',', '.') }}
+                                </div>
+                                <div class="w-full max-w-8 rounded-t-[10px] transition-colors {{ $day['total'] > 0 ? ($isLatest ? 'bg-[#1D4ED8]' : 'bg-[#2563EB] group-hover:bg-[#1D4ED8]') : 'bg-[#F1F5F9]' }}"
+                                     style="height: {{ $heightPercent }}%"></div>
                             </div>
-                        </div>
-                        <div class="text-center leading-tight">
-                            <span class="block text-xs font-medium text-slate-700">{{ $day['label'] }}</span>
-                            <span class="block text-[10px] text-slate-400">{{ $day['date'] }}</span>
-                        </div>
+                        @endforeach
                     </div>
-                @endforeach
+
+                    {{-- X-Axis Labels --}}
+                    <div class="flex items-center justify-between gap-2 sm:gap-5 px-2 sm:px-4 pt-3 text-center text-[12px] text-[#475569] tabular-nums">
+                        @foreach ($dailyRevenue as $index => $day)
+                            <span class="flex-1 {{ $index === $dailyRevenue->count() - 1 ? 'font-semibold text-[#0F172A]' : '' }}">
+                                {{ $day['label'] }} {{ $day['date'] }}
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         </div>
 
-        {{-- Right: Penjualan per Kategori --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-4">
-            <h2 class="text-sm font-semibold text-slate-900">Penjualan per Kategori</h2>
-            <p class="mt-0.5 text-xs text-slate-500">Kontribusi omzet ({{ strtolower($rangeLabel) }})</p>
+        {{-- Right Card (4 cols): Penjualan per Kategori --}}
+        <div class="lg:col-span-4 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-5 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex flex-col gap-0.5">
+                <h2 class="text-[18px] font-bold text-[#0F172A]">Penjualan per Kategori</h2>
+                <span class="text-[12px] text-[#475569]">Kontribusi omzet ({{ strtolower($rangeLabel) }})</span>
+            </div>
 
             @if ($categorySales->isNotEmpty())
-                <div class="mt-5 space-y-4">
-                    @foreach ($categorySales as $cat)
+                @php
+                    $categoryTotal = (int) $categorySales->sum('total_omzet');
+                    $offset = 0.0;
+                @endphp
+                {{-- Sleek Thin Donut Chart --}}
+                <div class="relative flex items-center justify-center py-2">
+                    <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120" aria-label="Grafik donat penjualan per kategori">
+                        <circle cx="60" cy="60" r="46" fill="none" stroke="#EFF6FF" stroke-width="11"></circle>
+                        @foreach ($categorySales as $idx => $cat)
+                            @php
+                                $ratio = $categoryTotal > 0 ? ($cat->total_omzet / $categoryTotal) : 0;
+                                $dashLen = round($ratio * $circumference, 2);
+                                $color = $donutColors[$idx % count($donutColors)];
+                                $currentOffset = round(-$offset, 2);
+                                $offset += $dashLen;
+                            @endphp
+                            <circle cx="60" cy="60" r="46" fill="none" stroke="{{ $color }}" stroke-width="11"
+                                    stroke-dasharray="{{ $dashLen }} {{ $circumference }}"
+                                    stroke-dashoffset="{{ $currentOffset }}"></circle>
+                        @endforeach
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span class="text-[12px] font-semibold text-[#475569]">Total</span>
+                        <span class="text-[16px] font-bold text-[#0F172A] tabular-nums">{{ $formatShortRp($categoryTotal) }}</span>
+                    </div>
+                </div>
+
+                {{-- Spacious Vertical Legend --}}
+                <div class="flex flex-col gap-3 text-[12px]">
+                    @foreach ($categorySales as $idx => $cat)
                         @php
                             $pct = (int) round(($cat->total_omzet / $totalCategoryRevenue) * 100);
+                            $color = $donutColors[$idx % count($donutColors)];
                         @endphp
-                        <div>
-                            <div class="flex items-center justify-between gap-2 text-xs">
-                                <span class="truncate font-medium text-slate-700">{{ $cat->nama_kategori }}</span>
-                                <span class="shrink-0 font-semibold text-slate-900 tabular-nums">{{ $pct }}%</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 10 10" aria-hidden="true">
+                                    <circle cx="5" cy="5" r="5" fill="{{ $color }}"></circle>
+                                </svg>
+                                <span class="text-[#0F172A] truncate">{{ $cat->nama_kategori }}</span>
                             </div>
-                            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                                <div class="h-full rounded-full bg-[#2563EB]" style="width: {{ max(4, $pct) }}%"></div>
-                            </div>
-                            <p class="mt-1 text-[11px] text-slate-400 tabular-nums">
-                                Rp {{ number_format($cat->total_omzet, 0, ',', '.') }} · {{ $cat->total_qty }} terjual
-                            </p>
+                            <span class="text-[#475569] tabular-nums whitespace-nowrap">{{ $pct }}% · {{ $formatShortRp((int) $cat->total_omzet) }}</span>
                         </div>
                     @endforeach
                 </div>
             @else
-                <div class="mt-10 text-center">
-                    <p class="text-xs font-medium text-slate-500">Belum ada penjualan kategori</p>
-                    <p class="mt-1 text-xs text-slate-400">Muncul otomatis saat transaksi masuk.</p>
+                <div class="my-auto py-8 text-center">
+                    <p class="text-xs font-medium text-[#475569]">Belum ada penjualan kategori</p>
+                    <p class="mt-1 text-xs text-[#64748B]">Muncul otomatis saat transaksi masuk.</p>
                 </div>
             @endif
         </div>
     </section>
 
-    {{-- Bottom Row: Warning Tables --}}
-    <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {{-- Peringatan Stok Menipis --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
+    {{-- 4. Operational Alerts 2-Column Row (6 cols / 6 cols) --}}
+    <section aria-label="Peringatan operasional" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {{-- Left Card (6 cols): Peringatan Stok Menipis --}}
+        <div class="lg:col-span-6 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>
-                    <h2 class="text-sm font-semibold text-slate-900">Peringatan Stok Menipis</h2>
-                </div>
-                <a href="{{ route('products.index') }}" class="text-xs font-medium text-[#2563EB] hover:text-blue-800">
-                    Lihat semua →
+                <h2 class="text-[18px] font-bold text-[#0F172A]">Peringatan Stok Menipis</h2>
+                <a href="{{ route('products.index') }}" class="text-[12px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap">
+                    Kelola Stok →
                 </a>
             </div>
 
-            <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead>
-                        <tr class="border-b border-slate-100 text-[11px] font-medium text-slate-400 uppercase">
-                            <th class="pb-2.5 pr-3">Produk</th>
-                            <th class="pb-2.5 pr-3">Lokasi</th>
-                            <th class="pb-2.5 text-right">Sisa / Min</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs sm:text-[13px]">
-                        @forelse ($lowStockProducts as $item)
-                            @php
-                                $dotColor = match ($item->lokasi_penyimpanan) {
-                                    'Freezer 1' => 'bg-sky-500',
-                                    'Freezer 2' => 'bg-teal-500',
-                                    default => 'bg-amber-500',
-                                };
-                            @endphp
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="py-3 pr-3 font-medium text-slate-800">{{ $item->nama_produk }}</td>
-                                <td class="py-3 pr-3 text-slate-600">
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <span class="h-1.5 w-1.5 rounded-full {{ $dotColor }}"></span>
-                                        {{ $item->lokasi_penyimpanan }}
-                                    </span>
-                                </td>
-                                <td class="py-3 text-right font-semibold tabular-nums text-amber-700">
-                                    {{ $item->stok_saat_ini }} / {{ $item->stok_minimum }}
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="3" class="py-8 text-center text-xs text-slate-400">
-                                    {{ $hasProducts ? 'Semua stok berada di atas batas minimum.' : 'Menunggu data produk dari modul F-03.' }}
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="flex flex-col gap-3">
+                @forelse ($lowStockProducts as $item)
+                    @php
+                        $stockPct = $item->stok_minimum > 0 ? min(100, max(5, (int) round(($item->stok_saat_ini / $item->stok_minimum) * 100))) : 0;
+                        $barColor = $item->stok_saat_ini <= 0 ? '#E11D48' : '#2563EB';
+                    @endphp
+                    <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC]">
+                        <div class="min-w-0 flex flex-col">
+                            <span class="text-[14px] font-semibold text-[#0F172A] truncate">{{ $item->nama_produk }}</span>
+                            <span class="font-mono text-[12px] text-[#475569]">{{ $item->kode_sku }}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold whitespace-nowrap shrink-0">
+                            {{ $item->lokasi_penyimpanan }}
+                        </span>
+                        <div class="text-right shrink-0">
+                            <div class="text-[12px] font-semibold text-[#0F172A] tabular-nums">
+                                {{ $item->stok_saat_ini }} / {{ $item->stok_minimum }} pack
+                            </div>
+                            <div class="w-20 ml-auto mt-1.5 h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+                                <div class="h-full rounded-full" style="width: {{ $stockPct }}%; background-color: {{ $barColor }};"></div>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-8 text-center text-xs text-[#475569]">
+                        {{ $hasProducts ? 'Semua stok berada di atas batas minimum.' : 'Menunggu data produk dari modul F-03.' }}
+                    </div>
+                @endforelse
             </div>
         </div>
 
-        {{-- Produk Mendekati Expired --}}
-        <div class="rounded-xl border border-slate-200/80 bg-white p-5">
+        {{-- Right Card (6 cols): Produk Mendekati Expired --}}
+        <div class="lg:col-span-6 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true"></span>
-                    <h2 class="text-sm font-semibold text-slate-900">Produk Mendekati Expired</h2>
-                </div>
-                <span class="text-xs font-medium text-slate-400">≤ 30 hari</span>
+                <h2 class="text-[18px] font-bold text-[#0F172A]">Produk Mendekati Expired</h2>
+                <span class="px-2.5 py-1 rounded-full bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold tabular-nums whitespace-nowrap">
+                    ≤ 30 hari
+                </span>
             </div>
 
-            <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead>
-                        <tr class="border-b border-slate-100 text-[11px] font-medium text-slate-400 uppercase">
-                            <th class="pb-2.5 pr-3">Produk</th>
-                            <th class="pb-2.5 pr-3">Tgl Expired</th>
-                            <th class="pb-2.5 text-right">Sisa</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs sm:text-[13px]">
-                        @forelse ($expiringProducts as $item)
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="py-3 pr-3">
-                                    <span class="block font-medium text-slate-800">{{ $item->nama_produk }}</span>
-                                    <span class="block text-[11px] text-slate-400">{{ $item->kode_sku }}</span>
-                                </td>
-                                <td class="py-3 pr-3 font-medium text-rose-700">
-                                    {{ \Carbon\Carbon::parse($item->tanggal_expired)->format('d M Y') }}
-                                </td>
-                                <td class="py-3 text-right font-medium tabular-nums text-slate-700">
-                                    {{ $item->stok_saat_ini }} pcs
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="3" class="py-8 text-center text-xs text-slate-400">
-                                    {{ $hasProducts ? 'Tidak ada produk mendekati expired dalam 30 hari.' : 'Menunggu data produk dari modul F-03.' }}
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="flex flex-col gap-3">
+                @forelse ($expiringProducts as $item)
+                    <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC]">
+                        <div class="min-w-0 flex flex-col">
+                            <span class="text-[14px] font-semibold text-[#0F172A] truncate">{{ $item->nama_produk }}</span>
+                            <span class="font-mono text-[12px] text-[#475569]">{{ $item->kode_sku }}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+                            {{ \Carbon\Carbon::parse($item->tanggal_expired)->format('d M Y') }}
+                        </span>
+                        <span class="text-[14px] font-semibold text-[#0F172A] tabular-nums whitespace-nowrap shrink-0">
+                            {{ $item->stok_saat_ini }} pcs
+                        </span>
+                    </div>
+                @empty
+                    <div class="py-8 text-center text-xs text-[#475569]">
+                        {{ $hasProducts ? 'Tidak ada produk mendekati expired dalam 30 hari.' : 'Menunggu data produk dari modul F-03.' }}
+                    </div>
+                @endforelse
             </div>
         </div>
     </section>

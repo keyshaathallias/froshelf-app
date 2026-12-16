@@ -2,64 +2,89 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with('category')->latest()->paginate(10);
-        return view('products.index', compact('products'));
+        $search = trim((string) $request->query('search', ''));
+        $lokasi = (string) $request->query('lokasi', '');
+        $categoryId = $request->query('category_id');
+        $kisaranHarga = (string) $request->query('harga', '');
+        $sort = (string) $request->query('sort', 'nama_asc');
+
+        $query = Product::with('category');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_produk', 'like', "%{$search}%")
+                    ->orWhere('kode_sku', 'like', "%{$search}%");
+            });
+        }
+
+        if (in_array($lokasi, ['Freezer 1', 'Freezer 2', 'Gudang Kering'], true)) {
+            $query->where('lokasi_penyimpanan', $lokasi);
+        }
+
+        if (! empty($categoryId)) {
+            $query->where('category_id', $categoryId);
+        }
+
+        match ($kisaranHarga) {
+            'lt_20000' => $query->where('harga_normal', '<', 20000),
+            '20000_40000' => $query->whereBetween('harga_normal', [20000, 40000]),
+            'gt_40000' => $query->where('harga_normal', '>', 40000),
+            default => null,
+        };
+
+        match ($sort) {
+            'nama_desc' => $query->orderByDesc('nama_produk')->orderByDesc('id'),
+            'harga_asc' => $query->orderBy('harga_normal')->orderBy('nama_produk'),
+            'harga_desc' => $query->orderByDesc('harga_normal')->orderBy('nama_produk'),
+            'stok_asc' => $query->orderBy('stok_saat_ini')->orderBy('nama_produk'),
+            'expired_asc' => $query->orderBy('tanggal_expired')->orderBy('nama_produk'),
+            default => $query->orderBy('nama_produk')->orderBy('id'),
+        };
+
+        $products = $query->paginate(10)->withQueryString();
+        $categories = Category::orderBy('nama_kategori')->get();
+
+        $totalSku = Product::count();
+        $totalLokasi = Product::distinct('lokasi_penyimpanan')->count('lokasi_penyimpanan');
+        $stokMenipisCount = Product::whereColumn('stok_saat_ini', '<=', 'stok_minimum')->count();
+        $mendekatiExpiredCount = Product::whereNotNull('tanggal_expired')
+            ->whereDate('tanggal_expired', '<=', now()->addDays(30)->toDateString())
+            ->count();
+
+        return view('products.index', compact(
+            'products',
+            'categories',
+            'totalSku',
+            'totalLokasi',
+            'stokMenipisCount',
+            'mendekatiExpiredCount'
+        ));
     }
 
     public function create()
     {
-        $categories = Category::all();
+        $categories = Category::orderBy('nama_kategori')->get();
+
         return view('products.create', compact('categories'));
     }
 
-    public function store(Request $request)
+    public function store(ProductRequest $request)
     {
-        $request->validate([
-            'kode_sku' => 'required|string|unique:products,kode_sku',
-            'nama_produk' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'harga_normal' => 'required|numeric|min:0',
-            'harga_reseller' => 'required|numeric|min:0',
-            'stok_saat_ini' => 'required|integer|min:0',
-            'stok_minimum' => 'required|integer|min:0',
-            'tanggal_expired' => 'required|date',
-            'lokasi_penyimpanan' => 'required|in:Freezer 1,Freezer 2,Gudang Kering',
-        ], [
-            'kode_sku.required' => 'Kode SKU wajib diisi.',
-            'kode_sku.string' => 'Kode SKU harus berupa teks.',
-            'kode_sku.unique' => 'Kode SKU ini sudah digunakan, silakan buat yang lain.',
-            'nama_produk.required' => 'Nama produk wajib diisi.',
-            'nama_produk.string' => 'Nama produk harus berupa teks.',
-            'nama_produk.max' => 'Nama produk maksimal 255 karakter.',
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'category_id.exists' => 'Kategori yang dipilih tidak valid.',
-            'harga_normal.required' => 'Harga normal wajib diisi.',
-            'harga_normal.numeric' => 'Harga normal harus berupa angka (tanpa huruf atau simbol).',
-            'harga_normal.min' => 'Harga normal tidak boleh minus.',
-            'harga_reseller.required' => 'Harga reseller wajib diisi.',
-            'harga_reseller.numeric' => 'Harga reseller harus berupa angka (tanpa huruf atau simbol).',
-            'harga_reseller.min' => 'Harga reseller tidak boleh minus.',
-            'stok_saat_ini.required' => 'Stok saat ini wajib diisi.',
-            'stok_saat_ini.integer' => 'Stok saat ini harus berupa angka bulat.',
-            'stok_saat_ini.min' => 'Stok saat ini tidak boleh minus.',
-            'stok_minimum.required' => 'Stok minimum wajib diisi.',
-            'stok_minimum.integer' => 'Stok minimum harus berupa angka bulat.',
-            'stok_minimum.min' => 'Stok minimum tidak boleh minus.',
-            'tanggal_expired.required' => 'Tanggal expired wajib diisi.',
-            'tanggal_expired.date' => 'Format tanggal expired tidak valid.',
-            'lokasi_penyimpanan.required' => 'Lokasi penyimpanan wajib dipilih.',
-            'lokasi_penyimpanan.in' => 'Lokasi penyimpanan tidak valid.',
-        ]);
+        $data = $request->validated();
+        $data['gambar'] = $request->file('gambar')->store('products', 'public');
 
-        Product::create($request->all());
+        Product::create($data);
+
         return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
 
@@ -70,56 +95,37 @@ class ProductController extends Controller
 
     public function edit(Product $product)
     {
-        $categories = Category::all();
+        $categories = Category::orderBy('nama_kategori')->get();
+
         return view('products.edit', compact('product', 'categories'));
     }
 
-    public function update(Request $request, Product $product)
+    public function update(ProductRequest $request, Product $product)
     {
-        $request->validate([
-            'kode_sku' => 'required|string|unique:products,kode_sku,' . $product->id,
-            'nama_produk' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'harga_normal' => 'required|numeric|min:0',
-            'harga_reseller' => 'required|numeric|min:0',
-            'stok_saat_ini' => 'required|integer|min:0',
-            'stok_minimum' => 'required|integer|min:0',
-            'tanggal_expired' => 'required|date',
-            'lokasi_penyimpanan' => 'required|in:Freezer 1,Freezer 2,Gudang Kering',
-        ], [
-            'kode_sku.required' => 'Kode SKU wajib diisi.',
-            'kode_sku.string' => 'Kode SKU harus berupa teks.',
-            'kode_sku.unique' => 'Kode SKU ini sudah digunakan.',
-            'nama_produk.required' => 'Nama produk wajib diisi.',
-            'nama_produk.string' => 'Nama produk harus berupa teks.',
-            'nama_produk.max' => 'Nama produk maksimal 255 karakter.',
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'category_id.exists' => 'Kategori yang dipilih tidak valid.',
-            'harga_normal.required' => 'Harga normal wajib diisi.',
-            'harga_normal.numeric' => 'Harga normal harus berupa angka (tanpa huruf atau simbol).',
-            'harga_normal.min' => 'Harga normal tidak boleh minus.',
-            'harga_reseller.required' => 'Harga reseller wajib diisi.',
-            'harga_reseller.numeric' => 'Harga reseller harus berupa angka (tanpa huruf atau simbol).',
-            'harga_reseller.min' => 'Harga reseller tidak boleh minus.',
-            'stok_saat_ini.required' => 'Stok saat ini wajib diisi.',
-            'stok_saat_ini.integer' => 'Stok saat ini harus berupa angka bulat.',
-            'stok_saat_ini.min' => 'Stok saat ini tidak boleh minus.',
-            'stok_minimum.required' => 'Stok minimum wajib diisi.',
-            'stok_minimum.integer' => 'Stok minimum harus berupa angka bulat.',
-            'stok_minimum.min' => 'Stok minimum tidak boleh minus.',
-            'tanggal_expired.required' => 'Tanggal expired wajib diisi.',
-            'tanggal_expired.date' => 'Format tanggal expired tidak valid.',
-            'lokasi_penyimpanan.required' => 'Lokasi penyimpanan wajib dipilih.',
-            'lokasi_penyimpanan.in' => 'Lokasi penyimpanan tidak valid.',
-        ]);
+        $data = $request->validated();
 
-        $product->update($request->all());
+        if ($request->hasFile('gambar')) {
+            if ($product->gambar && str_starts_with($product->gambar, 'products/')) {
+                Storage::disk('public')->delete($product->gambar);
+            }
+            $data['gambar'] = $request->file('gambar')->store('products', 'public');
+        } else {
+            unset($data['gambar']);
+        }
+
+        $product->update($data);
+
         return redirect()->route('products.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
     public function destroy(Product $product)
     {
+        if ($product->gambar && str_starts_with($product->gambar, 'products/')) {
+            Storage::disk('public')->delete($product->gambar);
+        }
+
         $product->delete();
+
         return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus.');
     }
 }
