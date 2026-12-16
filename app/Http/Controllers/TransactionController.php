@@ -13,23 +13,51 @@ class TransactionController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = [
-            'kanal' => $request->input('kanal'),
-            'metode_bayar' => $request->input('metode_bayar'),
-            'tipe_harga' => $request->input('tipe_harga'),
-            'status' => $request->input('status'),
-            'tanggal_dari' => $request->input('tanggal_dari'),
-            'tanggal_sampai' => $request->input('tanggal_sampai'),
+        $search = trim((string) $request->query('search', ''));
+        $kanal = (string) $request->query('kanal', '');
+        $bayar = (string) $request->query('metode_bayar', '');
+        $status = (string) $request->query('status', '');
+        $sort = (string) $request->query('sort', 'newest');
+
+        $query = Transaction::with(['customer', 'details.product']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_transaksi', 'like', "%{$search}%")
+                    ->orWhere('pickup_code', 'like', "%{$search}%")
+                    ->orWhere('nama_pemesan', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($cust) => $cust->where('nama_pelanggan', 'like', "%{$search}%"));
+            });
+        }
+
+        if (in_array($kanal, ['toko', 'wa', 'web'], true)) {
+            $query->where('kanal', $kanal);
+        }
+
+        if (in_array($bayar, ['tunai', 'transfer', 'qris'], true)) {
+            $query->where('metode_bayar', $bayar);
+        }
+
+        if (in_array($status, ['menunggu', 'diproses', 'siap_diambil_dikirim', 'selesai'], true)) {
+            $query->where('status', $status);
+        }
+
+        match ($sort) {
+            'oldest' => $query->orderBy('tanggal')->orderBy('id'),
+            'highest' => $query->orderByDesc('total_harga')->orderByDesc('id'),
+            default => $query->latest('tanggal')->latest('id'),
+        };
+
+        $transactions = $query->paginate(10)->withQueryString();
+
+        $statusCounts = [
+            'menunggu' => Transaction::where('status', 'menunggu')->count(),
+            'diproses' => Transaction::where('status', 'diproses')->count(),
+            'siap_diambil_dikirim' => Transaction::where('status', 'siap_diambil_dikirim')->count(),
+            'selesai_hari_ini' => Transaction::where('status', 'selesai')->whereDate('tanggal', today())->count(),
         ];
 
-        $transactions = Transaction::with('customer')
-            ->search($request->input('search'))
-            ->filterCriteria($filters)
-            ->sortDynamic($request->input('sort'), $request->input('direction'))
-            ->paginate(10)
-            ->withQueryString();
-
-        return view('transactions.index', compact('transactions', 'filters'));
+        return view('transactions.index', compact('transactions', 'statusCounts'));
     }
 
     public function create()
@@ -40,6 +68,9 @@ class TransactionController extends Controller
         // Data ringkas untuk JavaScript (hitung subtotal langsung di form).
         $productMap = $products->mapWithKeys(fn ($p) => [$p->id => [
             'nama' => $p->kode_sku . ' - ' . $p->nama_produk,
+            'nama_produk' => $p->nama_produk,
+            'sku' => $p->kode_sku,
+            'lokasi' => $p->lokasi_penyimpanan,
             'normal' => (int) $p->harga_normal,
             'reseller' => (int) $p->harga_reseller,
             'stok' => (int) $p->stok_saat_ini,

@@ -7,7 +7,7 @@
         body {
             font-family: DejaVu Sans, sans-serif;
             font-size: 10px;
-            color: #1f2937;
+            color: #1e293b;
             margin: 18px;
         }
         h1 {
@@ -59,32 +59,27 @@
         table.data th {
             background: #f1f5f9;
             color: #334155;
-            font-weight: bold;
             text-align: left;
-            border: 1px solid #cbd5e1;
-            padding: 5px 6px;
+            padding: 6px;
+            border: 1px solid #e2e8f0;
             font-size: 9px;
         }
         table.data td {
-            border: 1px solid #e2e8f0;
             padding: 5px 6px;
+            border: 1px solid #e2e8f0;
             font-size: 9px;
-            vertical-align: top;
         }
         .text-right {
             text-align: right;
         }
-        .uppercase {
-            text-transform: uppercase;
-        }
     </style>
 </head>
 <body>
-    <h1>Rekap Laporan FroShelf</h1>
+    <h1>Rekap Laporan FroShelf — Frozen Shelly</h1>
     <div class="meta">
         Dicetak pada: {{ now()->format('d/m/Y H:i') }} WIB
-        @if(!empty($transactionFilters['tanggal_dari']) || !empty($transactionFilters['tanggal_sampai']))
-            | Periode: {{ $transactionFilters['tanggal_dari'] ?? 'Awal' }} s/d {{ $transactionFilters['tanggal_sampai'] ?? 'Sekarang' }}
+        @if(!empty($tanggalDari) || !empty($tanggalSampai))
+            | Periode: {{ $tanggalDari ?? 'Awal' }} s/d {{ $tanggalSampai ?? 'Sekarang' }}
         @endif
     </div>
 
@@ -92,51 +87,45 @@
         <tr>
             <td>
                 <div class="summary-title">Total Omzet</div>
-                <div class="summary-value">Rp{{ number_format($totalOmzet, 0, ',', '.') }}</div>
+                <div class="summary-value">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
                 <div>{{ $jumlahTransaksi }} transaksi</div>
             </td>
             <td>
-                <div class="summary-title">Status Stok Produk</div>
-                <div>Aman: <strong>{{ $rekapStok['aman'] }}</strong></div>
-                <div>Menipis: <strong>{{ $rekapStok['menipis'] }}</strong></div>
-                <div>Habis: <strong>{{ $rekapStok['habis'] }}</strong></div>
+                <div class="summary-title">Tunai (Laci Kasir)</div>
+                <div class="summary-value">Rp {{ number_format($tunaiTotal, 0, ',', '.') }}</div>
             </td>
             <td>
-                <div class="summary-title">Status Expired Produk</div>
-                <div>Aman (&gt; 7 hr): <strong>{{ $rekapExpired['aman'] }}</strong></div>
-                <div>Segera (&le; 7 hr): <strong>{{ $rekapExpired['segera_expired'] }}</strong></div>
-                <div>Expired: <strong>{{ $rekapExpired['expired'] }}</strong></div>
+                <div class="summary-title">Transfer Bank ({{ $transferCount }})</div>
+                <div class="summary-value">Rp {{ number_format($transferTotal, 0, ',', '.') }}</div>
             </td>
             <td>
-                <div class="summary-title">Rekap Metode Bayar</div>
-                @forelse($rekapMetodeBayar as $row)
-                    <div><span class="uppercase">{{ $row['metode'] }}</span> ({{ $row['jumlah'] }}): <strong>Rp{{ number_format($row['total'], 0, ',', '.') }}</strong></div>
-                @empty
-                    <div>Tidak ada data</div>
-                @endforelse
+                <div class="summary-title">QRIS ({{ $qrisCount }})</div>
+                <div class="summary-value">Rp {{ number_format($qrisTotal, 0, ',', '.') }}</div>
             </td>
         </tr>
     </table>
 
-    <h2>Rekap per Kanal</h2>
+    <h2>Rekap Penjualan per Produk ({{ $rekapProduk->count() }})</h2>
     <table class="data">
         <thead>
             <tr>
-                <th>Kanal</th>
-                <th class="text-right">Jumlah Transaksi</th>
+                <th>SKU</th>
+                <th>Nama Produk</th>
+                <th class="text-right">Qty Terjual</th>
                 <th class="text-right">Total Omzet</th>
             </tr>
         </thead>
         <tbody>
-            @forelse($rekapKanal as $row)
+            @forelse($rekapProduk as $item)
                 <tr>
-                    <td>{{ $row['kanal'] === 'wa' ? 'WhatsApp' : ($row['kanal'] === 'kasir' ? 'Toko (Kasir)' : strtoupper($row['kanal'])) }}</td>
-                    <td class="text-right">{{ $row['jumlah'] }}</td>
-                    <td class="text-right">Rp{{ number_format($row['total'], 0, ',', '.') }}</td>
+                    <td>{{ $item['kode_sku'] }}</td>
+                    <td>{{ $item['nama_produk'] }}</td>
+                    <td class="text-right">{{ $item['qty_terjual'] }}</td>
+                    <td class="text-right">Rp {{ number_format($item['total_omzet'], 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="3">Tidak ada data transaksi.</td>
+                    <td colspan="4">Tidak ada penjualan produk.</td>
                 </tr>
             @endforelse
         </tbody>
@@ -161,46 +150,14 @@
                     <td>{{ $trx->nomor_transaksi }}</td>
                     <td>{{ optional($trx->tanggal)->format('d/m/Y') ?? '-' }}</td>
                     <td>{{ $trx->kanal === 'wa' ? 'WhatsApp' : 'Toko' }}</td>
-                    <td>{{ $trx->nama_pemesan ?? ($trx->customer?->nama_pelanggan ?? 'Umum') }}</td>
-                    <td class="uppercase">{{ $trx->metode_bayar ?? '-' }}</td>
+                    <td>{{ $trx->nama_pemesan ?? ($trx->customer?->nama_pelanggan ?? 'Pelanggan Umum') }}</td>
+                    <td>{{ strtoupper((string) $trx->metode_bayar) }}</td>
                     <td>{{ $trx->statusLabel() }}</td>
-                    <td class="text-right">Rp{{ number_format($trx->total_harga, 0, ',', '.') }}</td>
+                    <td class="text-right">Rp {{ number_format($trx->total_harga, 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
                     <td colspan="7">Tidak ada data transaksi.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    <h2>Rincian Stok &amp; Expired Produk ({{ $products->count() }})</h2>
-    <table class="data">
-        <thead>
-            <tr>
-                <th>SKU</th>
-                <th>Nama Produk</th>
-                <th>Kategori</th>
-                <th>Lokasi</th>
-                <th class="text-right">Stok</th>
-                <th class="text-right">Min</th>
-                <th>Expired</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($products as $prod)
-                <tr>
-                    <td>{{ $prod->kode_sku }}</td>
-                    <td>{{ $prod->nama_produk }}</td>
-                    <td>{{ $prod->category?->nama_kategori ?? '-' }}</td>
-                    <td>{{ $prod->lokasi_penyimpanan }}</td>
-                    <td class="text-right">{{ $prod->stok_saat_ini }}</td>
-                    <td class="text-right">{{ $prod->stok_minimum }}</td>
-                    <td>{{ optional($prod->tanggal_expired)->format('d/m/Y') ?? '-' }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="7">Tidak ada data produk.</td>
                 </tr>
             @endforelse
         </tbody>

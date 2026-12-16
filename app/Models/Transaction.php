@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Transaction extends Model
 {
@@ -17,8 +18,8 @@ class Transaction extends Model
     protected $fillable = [
         'nomor_transaksi', 'tanggal', 'user_id', 'customer_id', 'kanal',
         'metode_pengiriman', 'nama_pemesan', 'nomor_wa', 'alamat_pengiriman',
-        'tipe_harga', 'metode_bayar', 'ongkir', 'total_harga',
-        'uang_dibayar', 'kembalian', 'status', 'catatan',
+        'tipe_harga', 'metode_bayar', 'ongkir', 'pickup_code', 'courier_info',
+        'total_harga', 'uang_dibayar', 'kembalian', 'status', 'catatan',
     ];
 
     protected $casts = [
@@ -120,16 +121,56 @@ class Transaction extends Model
         return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
-    /** Status berikutnya, atau null jika sudah selesai / bukan pesanan WA. */
+    /** Kode verifikasi Pick-Up unik untuk Ambil di Toko (F-12), contoh: PK-7H4K9M. */
+    public static function generatePickupCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+        do {
+            $suffix = '';
+            for ($i = 0; $i < 6; $i++) {
+                $suffix .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $code = 'PK-' . $suffix;
+        } while (static::where('pickup_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Apakah transaksi ini pesanan jarak jauh (WA atau Web Pelanggan). */
+    public function isRemoteOrder(): bool
+    {
+        return in_array($this->kanal, ['wa', 'web'], true);
+    }
+
+    /** Status berikutnya, atau null jika sudah selesai / transaksi langsung di toko. */
     public function nextStatus(): ?string
     {
-        if ($this->kanal !== 'wa') {
+        if (! $this->isRemoteOrder()) {
             return null;
         }
 
         $index = array_search($this->status, self::STATUS_FLOW, true);
 
         return self::STATUS_FLOW[$index + 1] ?? null;
+    }
+
+    public function kanalLabel(): string
+    {
+        return match ($this->kanal) {
+            'wa' => 'WhatsApp',
+            'web' => 'Web Pelanggan',
+            default => 'Toko',
+        };
+    }
+
+    public function kanalBadgeClass(): string
+    {
+        return match ($this->kanal) {
+            'wa' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            'web' => 'bg-blue-50 text-[#2563EB] border-blue-200',
+            default => 'bg-slate-100 text-slate-700 border-slate-200',
+        };
     }
 
     public function statusLabel(?string $status = null): string
@@ -141,7 +182,7 @@ class Transaction extends Model
             'diproses' => 'Diproses',
             'siap_diambil_dikirim' => $this->metode_pengiriman === 'gosend' ? 'Dikirim' : 'Siap Diambil',
             'selesai' => 'Selesai',
-            default => ucfirst($status),
+            default => Str::ucfirst($status),
         };
     }
 

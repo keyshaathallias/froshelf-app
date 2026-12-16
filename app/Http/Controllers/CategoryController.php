@@ -3,14 +3,47 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::latest()->paginate(10);
-        return view('categories.index', compact('categories'));
+        $search = trim((string) $request->query('search', ''));
+        $sort = (string) $request->query('sort', 'az');
+
+        $query = Category::withCount('products');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_kategori', 'like', "%{$search}%")
+                    ->orWhere('deskripsi', 'like', "%{$search}%");
+            });
+        }
+
+        match ($sort) {
+            'za' => $query->orderByDesc('nama_kategori'),
+            'most_products' => $query->orderByDesc('products_count')->orderBy('nama_kategori'),
+            'newest' => $query->latest(),
+            default => $query->orderBy('nama_kategori'),
+        };
+
+        $categories = $query->paginate(10)->withQueryString();
+
+        $totalKategori = Category::count();
+        $totalSku = Product::count();
+        $topCategory = Category::withCount('products')
+            ->orderByDesc('products_count')
+            ->orderBy('nama_kategori')
+            ->first();
+
+        return view('categories.index', compact(
+            'categories',
+            'totalKategori',
+            'totalSku',
+            'topCategory'
+        ));
     }
 
     public function create()

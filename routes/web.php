@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuidanceController;
 use App\Http\Controllers\OrderStatusController;
@@ -20,7 +21,17 @@ Route::get('/', function (Request $request) {
             : redirect()->route('transactions.index');
     }
 
-    return redirect()->route('login');
+    return redirect()->route('customer.order');
+});
+
+// F-12: Portal Katalog & Pemesanan Mandiri Pelanggan (Publik, tanpa login)
+Route::prefix('order')->group(function () {
+    Route::get('/', [CustomerOrderController::class, 'index'])->name('customer.order');
+    Route::get('/keranjang', [CustomerOrderController::class, 'checkout'])->name('customer.order.checkout');
+    Route::post('/', [CustomerOrderController::class, 'store'])->name('customer.order.store');
+    Route::get('/cek-reseller', [CustomerOrderController::class, 'checkReseller'])->name('customer.order.check_reseller');
+    Route::get('/cek', [CustomerOrderController::class, 'track'])->name('customer.order.track');
+    Route::get('/bukti/{nomor_transaksi}', [CustomerOrderController::class, 'receipt'])->name('customer.order.receipt');
 });
 
 Route::middleware('guest')->group(function () {
@@ -33,7 +44,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/guidance', [GuidanceController::class, 'index'])->name('guidance.index');
 
-    // F-04: Transaksi & Status Pesanan (Kevin) — dapat diakses Pemilik & Staf
+    // F-04 & F-12: Transaksi, Status Pesanan & Verifikasi Pick-Up — dapat diakses Pemilik & Staf
+    Route::post('/transactions/verify-pickup', [OrderStatusController::class, 'verifyPickup'])
+        ->name('transactions.verify_pickup');
     Route::resource('transactions', TransactionController::class)->only(['index', 'create', 'store', 'show']);
     Route::patch('transactions/{transaction}/status', [OrderStatusController::class, 'update'])
         ->name('transactions.status.update');

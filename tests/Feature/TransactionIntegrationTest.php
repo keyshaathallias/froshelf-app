@@ -82,12 +82,12 @@ class TransactionIntegrationTest extends TestCase
         $this->assertSame('menunggu', $transaction->status);
         $this->assertSame(12, $product->fresh()->stok_saat_ini);
 
-        // Dashboard Pemilik harus tampil normal dengan omzet Rp 81.000 & 1 WA aktif
+        // Dashboard Pemilik harus tampil normal dengan omzet Rp 81.000 & 1 pesanan aktif
         $this->actingAs($pemilik)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Rp 81.000')
-            ->assertSee('0 di toko · 1 via WhatsApp');
+            ->assertSee('0 Toko · 1 WA · 0 Web');
 
         // Majukan status: menunggu -> diproses -> siap_diambil_dikirim -> selesai
         $this->actingAs($pemilik)->patch(route('transactions.status.update', $transaction))->assertRedirect();

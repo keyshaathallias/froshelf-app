@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -19,9 +18,10 @@ class ReportController extends Controller
 
     public function exportCsv(Request $request)
     {
-        $data = $this->buildReportData($request);
-        $transactions = $data['transactions'];
+        $data = $this->buildReportData($request, false);
+        $transactions = $data['allTransactions'];
         $products = $data['products'];
+        $rekapProduk = $data['rekapProduk'];
         $filename = 'laporan-froshelf-' . now()->format('Ymd-His') . '.csv';
 
         $headers = [
@@ -29,11 +29,22 @@ class ReportController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        $callback = function () use ($transactions, $products) {
+        $callback = function () use ($transactions, $products, $rekapProduk) {
             $handle = fopen('php://output', 'w');
-            // UTF-8 BOM agar karakter dan tanda baca rapi di Excel.
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
+            fputcsv($handle, ['REKAP PENJUALAN PER PRODUK']);
+            fputcsv($handle, ['Kode SKU', 'Nama Produk', 'Qty Terjual', 'Total Omzet']);
+            foreach ($rekapProduk as $item) {
+                fputcsv($handle, [
+                    $item['kode_sku'],
+                    $item['nama_produk'],
+                    (int) $item['qty_terjual'],
+                    (int) $item['total_omzet'],
+                ]);
+            }
+
+            fputcsv($handle, []);
             fputcsv($handle, ['REKAP TRANSAKSI']);
             fputcsv($handle, [
                 'Nomor Transaksi',
@@ -53,7 +64,7 @@ class ReportController extends Controller
                     optional($trx->tanggal)->format('Y-m-d') ?? '-',
                     $trx->kanal,
                     $trx->metode_pengiriman ?? '-',
-                    $trx->nama_pemesan ?? ($trx->customer?->nama_pelanggan ?? 'Umum'),
+                    $trx->nama_pemesan ?? ($trx->customer?->nama_pelanggan ?? 'Pelanggan Umum'),
                     $trx->tipe_harga,
                     $trx->metode_bayar,
                     $trx->statusLabel(),
@@ -62,7 +73,7 @@ class ReportController extends Controller
             }
 
             fputcsv($handle, []);
-            fputcsv($handle, ['REKAP STOK & EXPIRED PRODUK']);
+            fputcsv($handle, ['KONDISI STOK & EXPIRED PRODUK']);
             fputcsv($handle, [
                 'Kode SKU',
                 'Nama Produk',
@@ -97,64 +108,99 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $data = $this->buildReportData($request);
+        $data = $this->buildReportData($request, false);
         $filename = 'laporan-froshelf-' . now()->format('Ymd-His') . '.pdf';
 
-        $pdf = Pdf::loadView('reports.pdf', $data)->setPaper('a4', 'landscape');
+        $pdf = Pdf::loadView('reports.pdf', [
+            'transactions' => $data['allTransactions'],
+            'products' => $data['products'],
+            'rekapProduk' => $data['rekapProduk'],
+            'rekapKanal' => $data['rekapKanal'],
+            'totalOmzet' => $data['totalOmzet'],
+            'jumlahTransaksi' => $data['jumlahTransaksi'],
+            'tunaiTotal' => $data['tunaiTotal'],
+            'transferTotal' => $data['transferTotal'],
+            'transferCount' => $data['transferCount'],
+            'qrisTotal' => $data['qrisTotal'],
+            'qrisCount' => $data['qrisCount'],
+            'rekapStok' => $data['rekapStok'],
+            'rekapExpired' => $data['rekapExpired'],
+            'tanggalDari' => $data['tanggalDari'],
+            'tanggalSampai' => $data['tanggalSampai'],
+        ])->setPaper('a4', 'landscape');
 
         return $pdf->download($filename);
     }
 
-    private function buildReportData(Request $request): array
+    private function buildReportData(Request $request, bool $paginate = true): array
     {
-        $transactionFilters = [
-            'kanal' => $request->input('kanal'),
-            'metode_bayar' => $request->input('metode_bayar'),
-            'tipe_harga' => $request->input('tipe_harga'),
-            'status' => $request->input('status'),
-            'tanggal_dari' => $request->input('tanggal_dari'),
-            'tanggal_sampai' => $request->input('tanggal_sampai'),
-        ];
+        $tanggalDari = $request->query('tanggal_dari');
+        $tanggalSampai = $request->query('tanggal_sampai');
+        $kanal = (string) $request->query('kanal', '');
+        $metodeBayar = (string) $request->query('metode_bayar', '');
 
-        $productFilters = [
-            'category_id' => $request->input('category_id'),
-            'lokasi_penyimpanan' => $request->input('lokasi_penyimpanan'),
-            'status_stok' => $request->input('status_stok'),
-            'status_expired' => $request->input('status_expired'),
-        ];
+        $query = Transaction::with(['customer', 'details.product'])
+            ->latest('tanggal')
+            ->latest('id');
 
-        $transactions = Transaction::with('customer')
-            ->search($request->input('search_trx'))
-            ->filterCriteria($transactionFilters)
-            ->sortDynamic($request->input('sort_trx') ?? 'tanggal', $request->input('direction_trx') ?? 'desc')
-            ->get();
+        if (! empty($tanggalDari)) {
+            $query->whereDate('tanggal', '>=', $tanggalDari);
+        }
 
-        $products = Product::with('category')
-            ->search($request->input('search_prod'))
-            ->filterCriteria($productFilters)
-            ->sortDynamic($request->input('sort_prod') ?? 'tanggal_expired', $request->input('direction_prod') ?? 'asc')
-            ->get();
+        if (! empty($tanggalSampai)) {
+            $query->whereDate('tanggal', '<=', $tanggalSampai);
+        }
 
-        $totalOmzet = (int) $transactions->sum('total_harga');
-        $jumlahTransaksi = $transactions->count();
+        if (in_array($kanal, ['toko', 'wa'], true)) {
+            $query->where('kanal', $kanal);
+        }
 
-        $rekapMetodeBayar = $transactions
-            ->groupBy(fn ($trx) => $trx->metode_bayar ?: 'tidak_diketahui')
-            ->map(fn ($items, $metode) => [
-                'metode' => $metode,
+        if (in_array($metodeBayar, ['tunai', 'transfer', 'qris'], true)) {
+            $query->where('metode_bayar', $metodeBayar);
+        }
+
+        $allTransactions = (clone $query)->get();
+        $transactions = $paginate ? $query->paginate(10)->withQueryString() : $allTransactions;
+
+        $totalOmzet = (int) $allTransactions->sum('total_harga');
+        $jumlahTransaksi = $allTransactions->count();
+
+        $tunaiItems = $allTransactions->where('metode_bayar', 'tunai');
+        $transferItems = $allTransactions->where('metode_bayar', 'transfer');
+        $qrisItems = $allTransactions->where('metode_bayar', 'qris');
+
+        $tunaiTotal = (int) $tunaiItems->sum('total_harga');
+        $transferTotal = (int) $transferItems->sum('total_harga');
+        $transferCount = $transferItems->count();
+        $qrisTotal = (int) $qrisItems->sum('total_harga');
+        $qrisCount = $qrisItems->count();
+
+        $rekapKanal = $allTransactions
+            ->groupBy(fn ($trx) => $trx->kanal ?: 'toko')
+            ->map(fn ($items, $key) => [
+                'kanal' => $key,
                 'jumlah' => $items->count(),
                 'total' => (int) $items->sum('total_harga'),
             ])
             ->values();
 
-        $rekapKanal = $transactions
-            ->groupBy(fn ($trx) => $trx->kanal ?: 'tidak_diketahui')
-            ->map(fn ($items, $kanal) => [
-                'kanal' => $kanal,
-                'jumlah' => $items->count(),
-                'total' => (int) $items->sum('total_harga'),
-            ])
+        $rekapProduk = $allTransactions
+            ->flatMap(fn ($trx) => $trx->details)
+            ->groupBy('product_id')
+            ->map(function ($items) {
+                $product = $items->first()?->product;
+
+                return [
+                    'kode_sku' => $product?->kode_sku ?? '-',
+                    'nama_produk' => $product?->nama_produk ?? 'Produk Terhapus',
+                    'qty_terjual' => (int) $items->sum('qty'),
+                    'total_omzet' => (int) $items->sum('subtotal'),
+                ];
+            })
+            ->sortByDesc('total_omzet')
             ->values();
+
+        $products = Product::with('category')->orderBy('tanggal_expired')->get();
 
         $rekapStok = [
             'aman' => $products->filter(fn ($p) => $this->resolveStockStatus($p) === 'Aman')->count(),
@@ -168,20 +214,23 @@ class ReportController extends Controller
             'expired' => $products->filter(fn ($p) => $this->resolveExpiredStatus($p) === 'Sudah Expired')->count(),
         ];
 
-        $categories = Category::orderBy('nama_kategori')->get();
-
         return compact(
             'transactions',
+            'allTransactions',
             'products',
-            'transactionFilters',
-            'productFilters',
+            'rekapProduk',
+            'rekapKanal',
             'totalOmzet',
             'jumlahTransaksi',
-            'rekapMetodeBayar',
-            'rekapKanal',
+            'tunaiTotal',
+            'transferTotal',
+            'transferCount',
+            'qrisTotal',
+            'qrisCount',
             'rekapStok',
             'rekapExpired',
-            'categories'
+            'tanggalDari',
+            'tanggalSampai'
         );
     }
 
@@ -200,7 +249,7 @@ class ReportController extends Controller
 
     private function resolveExpiredStatus(Product $product): string
     {
-        if (!$product->tanggal_expired) {
+        if (! $product->tanggal_expired) {
             return '-';
         }
 

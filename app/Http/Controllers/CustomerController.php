@@ -7,10 +7,44 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $customers = Customer::latest()->paginate(10);
-        return view('customers.index', compact('customers'));
+        $search = trim((string) $request->query('search', ''));
+        $tipe = (string) $request->query('tipe', '');
+        $sort = (string) $request->query('sort', 'az');
+
+        $query = Customer::query();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pelanggan', 'like', "%{$search}%")
+                    ->orWhere('nomor_whatsapp', 'like', "%{$search}%")
+                    ->orWhere('alamat_pengiriman', 'like', "%{$search}%");
+            });
+        }
+
+        if (in_array($tipe, ['umum', 'reseller'], true)) {
+            $query->where('tipe_pelanggan', $tipe);
+        }
+
+        match ($sort) {
+            'za' => $query->orderByDesc('nama_pelanggan'),
+            'newest' => $query->latest(),
+            default => $query->orderBy('nama_pelanggan'),
+        };
+
+        $customers = $query->paginate(10)->withQueryString();
+
+        $totalPelanggan = Customer::count();
+        $umumCount = Customer::where('tipe_pelanggan', 'umum')->count();
+        $resellerCount = Customer::where('tipe_pelanggan', 'reseller')->count();
+
+        return view('customers.index', compact(
+            'customers',
+            'totalPelanggan',
+            'umumCount',
+            'resellerCount'
+        ));
     }
 
     public function create()

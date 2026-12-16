@@ -39,136 +39,137 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo-shelly-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+    </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F7F8FA] text-slate-900 font-sans antialiased">
-    {{-- Desktop Fixed Left Sidebar (236px) --}}
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col border-r border-slate-200/80 bg-white lg:flex"
+<body class="min-h-screen bg-[#F7F8FC] text-[#0F172A] font-sans antialiased selection:bg-[#DBEAFE] selection:text-[#2563EB]">
+    {{-- Desktop Fixed Left Sidebar (256px) --}}
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between overflow-hidden border-r border-[#E2E8F0] bg-white lg:flex"
            aria-label="Navigasi utama">
-        {{-- Brand Header --}}
-        <div class="flex h-14 items-center px-5 border-b border-slate-100">
-            <a href="{{ $homeRoute }}" class="flex items-center gap-2.5 focus:outline-none">
-                <img src="{{ asset('images/logo-shelly-icon.png') }}"
-                     alt="Logo Shelly Frozen"
-                     class="h-8 w-8 shrink-0 object-contain">
-                <div class="leading-none">
-                    <span class="block text-[15px] font-bold tracking-[-0.02em] text-slate-900">FroShelf</span>
-                    <span class="mt-0.5 block text-[11px] font-medium text-slate-400">Shelly Frozen</span>
-                </div>
-            </a>
-        </div>
+        <div class="flex flex-col">
+            {{-- Brand Header --}}
+            <div class="px-6 pt-5 pb-4 flex items-center justify-between gap-3">
+                <a href="{{ $homeRoute }}" class="flex items-center gap-3 min-w-0 focus:outline-none">
+                    <span class="w-10 h-10 rounded-[12px] bg-[#2563EB] flex items-center justify-center shadow-sm shrink-0">
+                        <span class="material-symbols-outlined text-[18px] text-white" aria-hidden="true">ac_unit</span>
+                    </span>
+                    <div class="flex flex-col min-w-0">
+                        <span class="text-[18px] font-bold tracking-[-0.02em] text-[#0F172A] leading-none truncate">FroShelf</span>
+                        <span class="text-[12px] font-normal text-[#475569] leading-none mt-1.5 truncate">Shelly Frozen</span>
+                    </div>
+                </a>
+            </div>
 
-        {{-- Grouped Navigation --}}
-        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Menu aplikasi">
-            {{-- Group 1: Utama --}}
-            <div>
-                <p class="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Utama</p>
-                <div class="space-y-0.5">
+            {{-- Grouped Navigation --}}
+            <nav class="px-4 py-1 flex flex-col gap-4" aria-label="Menu aplikasi">
+                {{-- Group 1: Utama --}}
+                <div class="flex flex-col gap-1">
+                    <span class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">Utama</span>
                     @foreach ($utamaNav as $item)
+                        @php
+                            $matIcon = match($item['icon']) {
+                                'dashboard' => 'dashboard',
+                                'transactions' => 'point_of_sale',
+                                'products' => 'inventory_2',
+                                default => 'circle',
+                            };
+                        @endphp
                         <a href="{{ route($item['route']) }}"
                            @if($item['active']) aria-current="page" @endif
-                           class="group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150 {{ $item['active'] ? 'bg-blue-50/90 text-[#2563EB] font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                           class="relative flex items-center gap-3 px-3.5 py-2 rounded-[12px] text-[14px] font-semibold transition-colors duration-150 {{ $item['active'] ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
                             @if ($item['active'])
                                 <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#2563EB]" aria-hidden="true"></span>
                             @endif
-                            @switch($item['icon'])
-                                @case('dashboard')
-                                    <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                        <rect x="3" y="3" width="7" height="9" rx="1.5" />
-                                        <rect x="14" y="3" width="7" height="5" rx="1.5" />
-                                        <rect x="14" y="12" width="7" height="9" rx="1.5" />
-                                        <rect x="3" y="16" width="7" height="5" rx="1.5" />
-                                    </svg>
-                                    @break
-                                @case('transactions')
-                                    <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2Z" />
-                                    </svg>
-                                    @break
-                                @case('products')
-                                    <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 8-9-5-9 5m18 0-9 5m9-5v8l-9 5m0-8L3 8m9 5v8m-9-13v8l9 5" />
-                                    </svg>
-                                    @break
-                            @endswitch
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $matIcon }}</span>
                             <span class="truncate">{{ $item['label'] }}</span>
                         </a>
                     @endforeach
                 </div>
-            </div>
 
-            {{-- Group 2: Data Toko (Pemilik only) --}}
-            @if (! empty($dataTokoNav))
-                <div>
-                    <p class="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Data Toko</p>
-                    <div class="space-y-0.5">
-                        @foreach ($dataTokoNav as $item)
+                {{-- Group 2: Data Toko (Pemilik only) --}}
+                @if (! empty($dataTokoNav))
+                    @php
+                        $masterItems = array_filter($dataTokoNav, fn ($i) => $i['icon'] !== 'reports');
+                        $reportItems = array_filter($dataTokoNav, fn ($i) => $i['icon'] === 'reports');
+                    @endphp
+                    <div class="flex flex-col gap-1">
+                        <span class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">Data Toko</span>
+                        @foreach ($masterItems as $item)
+                            @php
+                                $matIcon = match($item['icon']) {
+                                    'categories' => 'category',
+                                    'suppliers' => 'local_shipping',
+                                    'customers' => 'group',
+                                    default => 'folder',
+                                };
+                            @endphp
                             <a href="{{ route($item['route']) }}"
                                @if($item['active']) aria-current="page" @endif
-                               class="group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150 {{ $item['active'] ? 'bg-blue-50/90 text-[#2563EB] font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                               class="relative flex items-center gap-3 px-3.5 py-2 rounded-[12px] text-[14px] font-semibold transition-colors duration-150 {{ $item['active'] ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
                                 @if ($item['active'])
                                     <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#2563EB]" aria-hidden="true"></span>
                                 @endif
-                                @switch($item['icon'])
-                                    @case('categories')
-                                        <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 0 1 1.414.586l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7A1.994 1.994 0 0 1 3 12V7a4 4 0 0 1 4-4Z" />
-                                        </svg>
-                                        @break
-                                    @case('suppliers')
-                                        <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v10H3V7Zm11 3h4l3 3v4h-7v-7Z" />
-                                            <circle cx="7.5" cy="17.5" r="1.5" />
-                                            <circle cx="17.5" cy="17.5" r="1.5" />
-                                        </svg>
-                                        @break
-                                    @case('customers')
-                                        <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                        </svg>
-                                        @break
-                                    @case('reports')
-                                        <svg class="h-[18px] w-[18px] shrink-0 {{ $item['active'] ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" />
-                                        </svg>
-                                        @break
-                                @endswitch
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $matIcon }}</span>
                                 <span class="truncate">{{ $item['label'] }}</span>
                             </a>
                         @endforeach
                     </div>
-                </div>
-            @endif
+                @endif
 
-            {{-- Group 3: Bantuan --}}
-            <div>
-                <p class="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Bantuan</p>
-                <a href="{{ route('guidance.index') }}"
-                   @if(request()->routeIs('guidance.*')) aria-current="page" @endif
-                   class="group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150 {{ request()->routeIs('guidance.*') ? 'bg-blue-50/90 text-[#2563EB] font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
-                    @if (request()->routeIs('guidance.*'))
-                        <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#2563EB]" aria-hidden="true"></span>
+                {{-- Group 3: Laporan & Bantuan --}}
+                <div class="flex flex-col gap-1">
+                    <span class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">{{ $isPemilik ? 'Laporan & Bantuan' : 'Bantuan' }}</span>
+                    @if ($isPemilik && ! empty($reportItems))
+                        @foreach ($reportItems as $item)
+                            <a href="{{ route($item['route']) }}"
+                               @if($item['active']) aria-current="page" @endif
+                               class="relative flex items-center gap-3 px-3.5 py-2 rounded-[12px] text-[14px] font-semibold transition-colors duration-150 {{ $item['active'] ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
+                                @if ($item['active'])
+                                    <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#2563EB]" aria-hidden="true"></span>
+                                @endif
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bar_chart</span>
+                                <span class="truncate">{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
                     @endif
-                    <svg class="h-[18px] w-[18px] shrink-0 {{ request()->routeIs('guidance.*') ? 'text-[#2563EB]' : 'text-slate-400 group-hover:text-slate-600' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                    <span>Panduan Pakai</span>
-                </a>
-            </div>
-        </nav>
+                    <a href="{{ route('guidance.index') }}"
+                       @if(request()->routeIs('guidance.*')) aria-current="page" @endif
+                       class="relative flex items-center gap-3 px-3.5 py-2 rounded-[12px] text-[14px] font-semibold transition-colors duration-150 {{ request()->routeIs('guidance.*') ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
+                        @if (request()->routeIs('guidance.*'))
+                            <span class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#2563EB]" aria-hidden="true"></span>
+                        @endif
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">help_outline</span>
+                        <span>Panduan Pakai</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
 
-        {{-- Compact Account Footer --}}
+        {{-- Bottom Profile Card --}}
         @if ($user)
-            <div class="border-t border-slate-100 p-3">
-                <div class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
-                    <div class="flex min-w-0 items-center gap-2.5">
-                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+            <div class="p-3.5">
+                <div class="flex items-center justify-between gap-2.5 p-3 rounded-[16px] bg-[#F1F5F9] border border-[#E2E8F0]">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[14px] font-semibold flex items-center justify-center shrink-0">
                             {{ strtoupper(mb_substr($user->name, 0, 1)) }}
                         </span>
-                        <div class="min-w-0 leading-tight">
-                            <p class="truncate text-xs font-semibold text-slate-900">{{ $user->name }}</p>
-                            <p class="truncate text-[11px] text-slate-500">{{ $user->roleLabel() }}</p>
+                        <div class="flex flex-col min-w-0">
+                            <span class="text-[14px] font-semibold text-[#0F172A] truncate">{{ $user->name }}</span>
+                            <span class="text-[12px] text-[#475569] leading-none mt-1 truncate">{{ $user->roleLabel() }}</span>
                         </div>
                     </div>
 
@@ -177,10 +178,8 @@
                         <button type="submit"
                                 title="Keluar dari FroShelf"
                                 aria-label="Keluar"
-                                class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-rose-600">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0-4-4m4 4H7m6 4v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1" />
-                            </svg>
+                                class="w-8 h-8 rounded-[12px] flex items-center justify-center text-[#475569] hover:text-[#BA1A1A] hover:bg-[#FFDAD6]/40 transition-colors shrink-0">
+                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
                         </button>
                     </form>
                 </div>
@@ -189,47 +188,45 @@
     </aside>
 
     {{-- Main Content Shell --}}
-    <div class="flex min-h-screen flex-col lg:pl-[236px]">
-        {{-- Minimal Top Bar (56px) --}}
-        <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-sm sm:px-6">
-            <div class="flex min-w-0 items-center gap-2.5">
+    <div class="flex min-h-screen flex-col lg:pl-64">
+        {{-- Top Header Bar (68px) --}}
+        <header class="sticky top-0 z-20 h-[68px] bg-[#F7F8FC]/95 border-b border-[#E2E8F0] px-6 lg:px-8 flex items-center justify-between gap-4 backdrop-blur-sm">
+            <div class="flex min-w-0 items-center gap-3">
                 {{-- Brand mark visible on mobile only --}}
-                <a href="{{ $homeRoute }}" class="flex h-8 w-8 shrink-0 items-center justify-center lg:hidden" aria-label="FroShelf">
-                    <img src="{{ asset('images/logo-shelly-icon.png') }}"
-                         alt="Logo Shelly Frozen"
-                         class="h-7 w-7 object-contain">
+                <a href="{{ $homeRoute }}" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#2563EB] text-white lg:hidden" aria-label="FroShelf">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ac_unit</span>
                 </a>
-                <p class="truncate text-sm font-semibold text-slate-900">
+                <p class="truncate text-[18px] font-bold text-[#0F172A]">
                     @yield('page_title', 'FroShelf')
                 </p>
             </div>
 
             <div class="flex shrink-0 items-center gap-3">
-                <span class="hidden text-xs font-medium text-slate-500 md:inline">
+                <span class="hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-[12px] font-semibold text-[#475569] tabular-nums">
                     {{ $tanggalHariIni }}
                 </span>
 
-                <span class="hidden h-4 w-px bg-slate-200 md:inline-block" aria-hidden="true"></span>
-
-                {{-- Clean Ghost Help Button (FR-00A) --}}
+                {{-- Clean Pill Help Button (FR-00A) --}}
                 <button type="button"
                         data-open-guidance
                         aria-expanded="false"
                         aria-controls="guidance-drawer"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">
-                    <svg class="h-3.5 w-3.5 text-[#2563EB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
-                    </svg>
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9] text-[12px] font-semibold transition-colors">
+                    <span class="material-symbols-outlined text-[16px] text-[#475569]" aria-hidden="true">help_outline</span>
                     <span class="hidden sm:inline">Panduan Cara Pakai</span>
                     <span class="sm:hidden">Panduan</span>
                 </button>
+
+                <a href="{{ route('customer.order') }}"
+                   class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[#2563EB] hover:bg-[#EFF6FF] text-[12px] font-semibold transition-colors whitespace-nowrap">
+                    <span>Katalog WA ↗</span>
+                </a>
             </div>
         </header>
 
         {{-- Main Workspace --}}
-        <main class="flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-6 lg:pb-10">
-            <div class="mx-auto max-w-6xl space-y-6">
+        <main class="flex-1 px-6 pt-6 pb-24 lg:px-8 lg:pt-8 lg:pb-10">
+            <div class="mx-auto max-w-[1280px] space-y-6">
                 @if (session('success'))
                     <div data-dismissible
                          role="status"
