@@ -9,15 +9,19 @@ use Illuminate\Http\Request;
 class OrderStatusController extends Controller
 {
     /**
-     * Majukan status pesanan WA / Web satu tahap:
-     * menunggu → diproses → siap_diambil_dikirim → selesai.
+     * Majukan status pesanan online satu tahap:
+     * menunggu → siap_diambil_dikirim → selesai.
      * Jika pesanan GoSend menuju tahap Dikirim, staf dapat mengisi info kurir & ongkir.
      */
     public function update(Request $request, Transaction $transaction): RedirectResponse
     {
+        if ($transaction->isCancelled()) {
+            return back()->with('error', 'Pesanan yang sudah dibatalkan tidak dapat diubah statusnya.');
+        }
+
         if ($request->filled('status')) {
             $validatedStatus = $request->validate([
-                'status' => ['required', 'in:menunggu,diproses,siap_diambil_dikirim,selesai'],
+                'status' => ['required', 'in:menunggu,siap_diambil_dikirim,selesai,dibatalkan'],
             ]);
             $next = $validatedStatus['status'];
         } else {
@@ -26,6 +30,18 @@ class OrderStatusController extends Controller
 
         if ($next === null) {
             return back()->with('error', 'Status pesanan ini tidak bisa diubah lagi.');
+        }
+
+        if ($next === 'dibatalkan') {
+            if (! $transaction->cancelAndRestoreStock('Dibatalkan oleh kasir/admin.')) {
+                return back()->with('error', 'Pesanan yang sudah selesai atau dibatalkan tidak dapat dibatalkan.');
+            }
+
+            if ($transaction->user_id === null && $request->user()) {
+                $transaction->update(['user_id' => $request->user()->id]);
+            }
+
+            return back()->with('success', 'Pesanan dibatalkan dan stok produk telah dikembalikan.');
         }
 
         $updates = ['status' => $next];
@@ -91,6 +107,11 @@ class OrderStatusController extends Controller
             return back()
                 ->with('error', "Kode Pick-Up \"{$code}\" tidak ditemukan. Periksa kembali kode bukti pelanggan.")
                 ->withInput();
+        }
+
+        if ($transaction->isCancelled()) {
+            return back()
+                ->with('error', "Pesanan {$transaction->nomor_transaksi} sudah dibatalkan karena melewati batas waktu.");
         }
 
         if ($transaction->metode_pengiriman !== 'ambil') {

@@ -89,10 +89,7 @@ class TransactionIntegrationTest extends TestCase
             ->assertSee('Rp 81.000')
             ->assertSee('0 Toko · 1 WA · 0 Web');
 
-        // Majukan status: menunggu -> diproses -> siap_diambil_dikirim -> selesai
-        $this->actingAs($pemilik)->patch(route('transactions.status.update', $transaction))->assertRedirect();
-        $this->assertSame('diproses', $transaction->fresh()->status);
-
+        // Majukan status: menunggu -> siap_diambil_dikirim -> selesai
         $this->actingAs($pemilik)->patch(route('transactions.status.update', $transaction))->assertRedirect();
         $this->assertSame('siap_diambil_dikirim', $transaction->fresh()->status);
 

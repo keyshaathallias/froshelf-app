@@ -183,7 +183,7 @@
             {{-- Validation / Feedback Banner --}}
             @if ($errors->any())
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="rounded-2xl border border-[#BA1A1A]/30 bg-[#FFDAD6] px-4 py-3 text-sm text-[#93000A]">
+                    <div class="rounded-2xl bg-[#FFDAD6] px-4 py-3 text-sm text-[#93000A]">
                         <p class="font-bold">Pesanan belum bisa diproses:</p>
                         <ul class="mt-1 list-disc pl-5 text-xs space-y-0.5">
                             @foreach ($errors->all() as $error)
@@ -366,41 +366,41 @@
                         </div>
                     @else
                         <div id="catalog-grid"
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+                            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
                             @foreach ($availableProducts as $product)
                                 <article data-product-card data-product-id="{{ $product->id }}"
                                     data-category="{{ $product->category_id }}"
                                     data-name="{{ mb_strtolower($product->nama_produk . ' ' . $product->kode_sku) }}"
-                                    class="flex flex-col justify-between bg-white rounded-2xl border border-[#CBD5E1]/90 p-4 shadow-sm hover:shadow-md hover:border-[#93C5FD] transition-all h-full cursor-pointer">
+                                    class="flex flex-col justify-between bg-white rounded-2xl border border-[#CBD5E1]/90 p-2.5 sm:p-4 shadow-sm hover:shadow-md hover:border-[#93C5FD] transition-all h-full cursor-pointer">
                                     <div>
                                         {{-- 1. Product Image + Real-Time Stock Badge --}}
-                                        <div class="relative mb-3 overflow-hidden rounded-xl bg-[#F1F5F9] aspect-[4/3]">
+                                        <div class="relative mb-2.5 sm:mb-3 overflow-hidden rounded-xl bg-[#F1F5F9] aspect-[4/3]">
                                             <img src="{{ $resolveProductImage($product) }}" alt="{{ $product->nama_produk }}"
                                                 class="w-full h-full object-cover">
                                             <span
-                                                class="absolute top-2.5 left-2.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/90 text-[#1E3A8A] text-[11px] font-semibold shadow-xs">
+                                                class="hidden sm:inline-flex absolute top-2.5 left-2.5 items-center px-2.5 py-0.5 rounded-full bg-white/90 text-[#1E3A8A] text-[11px] font-semibold shadow-xs">
                                                 {{ $product->lokasi_penyimpanan }}
                                             </span>
                                             <span
-                                                class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#DBEAFE] text-[#1E3A8A] text-xs font-semibold shadow-xs tabular-nums">
-                                                Tersedia: {{ $product->stok_saat_ini }}
+                                                class="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-1 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#DBEAFE] text-[#1E3A8A] text-[10px] sm:text-xs font-semibold shadow-xs tabular-nums">
+                                                Stok: {{ $product->stok_saat_ini }}
                                             </span>
                                         </div>
 
                                         {{-- 2. Price Top & Most Prominent (Tabular) --}}
-                                        <div class="flex flex-col gap-0.5 mb-2">
-                                            <div class="flex items-baseline gap-2">
+                                        <div class="flex flex-col gap-0.5 mb-1.5 sm:mb-2">
+                                            <div class="flex flex-wrap items-baseline gap-1 sm:gap-2">
                                                 <span data-price-display="{{ $product->id }}"
-                                                    class="text-lg font-bold text-[#2563EB] tabular-nums">
+                                                    class="text-sm sm:text-lg font-bold text-[#2563EB] tabular-nums">
                                                     Rp {{ number_format($product->harga_normal, 0, ',', '.') }}
                                                 </span>
-                                                <span class="text-xs text-[#64748B]">Eceran</span>
+                                                <span class="text-[10px] sm:text-xs text-[#64748B]">Eceran</span>
                                             </div>
-                                            <div class="flex items-baseline gap-2">
-                                                <span class="text-xs font-semibold text-[#1D4ED8] tabular-nums">
+                                            <div class="flex flex-wrap items-baseline gap-1 sm:gap-2">
+                                                <span class="text-[11px] sm:text-xs font-semibold text-[#1D4ED8] tabular-nums">
                                                     Rp {{ number_format($product->harga_reseller, 0, ',', '.') }}
                                                 </span>
-                                                <span class="text-xs text-[#64748B]">Reseller</span>
+                                                <span class="text-[10px] sm:text-xs text-[#64748B]">Reseller</span>
                                             </div>
                                         </div>
 
@@ -503,7 +503,7 @@
                 <section class="px-4 sm:px-6 lg:px-8 pb-14">
                     <div class="max-w-7xl mx-auto">
                         <div id="bestseller-grid"
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+                            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
                             @foreach ($bestSellers as $product)
                                 <article data-product-id="{{ $product->id }}"
                                     class="relative flex flex-col justify-between bg-white rounded-2xl border-2 border-[#2563EB] p-4 shadow-[0_12px_28px_-6px_rgba(29,78,216,0.14)] hover:-translate-y-0.5 transition-transform h-full cursor-pointer">
@@ -699,7 +699,7 @@
                     </div>
 
                     <div id="out-of-stock-grid"
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+                        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
                         @if ($hasDbOutOfStock)
                             @foreach ($outOfStockProducts as $product)
                                 <article data-product-card data-product-id="{{ $product->id }}"
@@ -938,7 +938,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button id="detail-add-cart-btn" type="button"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-sm font-semibold transition-colors shadow-xs">
+                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE] text-sm font-semibold transition-colors">
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -946,11 +946,12 @@
                             </svg>
                             <span>+ Keranjang</span>
                         </button>
-                        <button id="detail-order-wa-btn" type="button"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#25D366] text-white hover:opacity-95 text-sm font-semibold transition-opacity shadow-xs">
-                            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path
-                                    d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .38 0 .55.01.18.01.41-.07.65.5.24.58.82 2.01.89 2.16.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.45.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" />
+                        <button id="detail-buy-now-btn" type="button"
+                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-sm font-semibold transition-colors shadow-xs">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                             </svg>
                             <span>Pesan Sekarang</span>
                         </button>
@@ -1090,12 +1091,12 @@
                 renderCartUI();
                 closeProductDetailModal();
             });
-            $('detail-order-wa-btn')?.addEventListener('click', () => {
-                const p = activeDetailProductId ? products[activeDetailProductId] : null;
-                if (!p) return;
-                const total = unitPrice(p.id) * activeDetailQty;
-                const msg = `Halo Frozen Shelly, saya mau pesan:\n- ${p.nama} (${activeDetailQty}x) = ${rp(total)}\n\nMohon info ketersediaan & pengirimannya ya. Terima kasih!`;
-                window.open(`https://wa.me/${storeWaNumber}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+            $('detail-buy-now-btn')?.addEventListener('click', () => {
+                const id = activeDetailProductId;
+                if (!id || !products[id] || products[id].stok <= 0) return;
+                cart.set(id, Math.min((cart.get(id) || 0) + activeDetailQty, products[id].stok));
+                saveCart();
+                window.location.href = @json(route('customer.order.checkout'));
             });
 
             document.addEventListener('keydown', (e) => {
@@ -1129,7 +1130,7 @@
 
                     if (qty > 0) {
                         wrap.innerHTML = `
-                        <div class="flex items-center justify-between rounded-full bg-[#EFF6FF] border border-[#BFDBFE] p-1 text-[#0F172A]">
+                        <div class="flex items-center justify-between rounded-full bg-[#EFF6FF] p-1 text-[#0F172A]">
                             <button type="button" data-cart-dec="${id}" aria-label="Kurangi jumlah"
                                     class="flex h-8 w-9 items-center justify-center rounded-full bg-[#DBEAFE] text-[#1E3A8A] text-sm font-bold hover:bg-[#BFDBFE] transition-colors">-</button>
                             <span class="text-sm font-bold tabular-nums">${qty}</span>
@@ -1197,19 +1198,7 @@
             });
 
             $('floating-wa-btn')?.addEventListener('click', () => {
-                const lines = [];
-                let total = 0;
-                cart.forEach((qty, id) => {
-                    const p = products[id];
-                    if (p) {
-                        const sub = unitPrice(id) * qty;
-                        total += sub;
-                        lines.push(`- ${p.nama} (${qty}x) = ${rp(sub)}`);
-                    }
-                });
-                const msg = lines.length
-                    ? `Halo Frozen Shelly, saya mau pesan:\n\n${lines.join('\n')}\n\nEstimasi Total: ${rp(total)}`
-                    : 'Halo Frozen Shelly, saya mau tanya ketersediaan stok & cara pesan ya.';
+                const msg = 'Halo Frozen Shelly, saya mau tanya seputar produk atau pesanan di katalog.';
                 window.open(`https://wa.me/${storeWaNumber}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
             });
 

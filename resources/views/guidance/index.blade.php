@@ -86,13 +86,11 @@
                     </li>
                 </ul>
                 <div class="flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-[#475569]">
-                    <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Menunggu</span>
-                    <span class="text-[#94A3B8]" aria-hidden="true">→</span>
-                    <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Diproses</span>
+                    <span class="rounded-[8px] bg-[#F7F8FC] px-2.5 py-1">Menunggu Konfirmasi</span>
                     <span class="text-[#94A3B8]" aria-hidden="true">→</span>
                     <span class="rounded-[8px] border border-[#E2E8F0] bg-[#F7F8FC] px-2.5 py-1">Siap / GoSend</span>
                     <span class="text-[#94A3B8]" aria-hidden="true">→</span>
-                    <span class="rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[#2563EB]">Selesai</span>
+                    <span class="rounded-[8px] bg-[#EFF6FF] px-2.5 py-1 text-[#2563EB]">Selesai</span>
                 </div>
             </div>
             <div class="pt-1">

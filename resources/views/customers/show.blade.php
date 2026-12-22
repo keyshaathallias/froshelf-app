@@ -71,7 +71,7 @@
             @if ($customer->nomor_whatsapp)
                 @php $waNumber = preg_replace('/^0/', '62', preg_replace('/[^0-9]/', '', $customer->nomor_whatsapp)); @endphp
                 <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener"
-                   class="w-full h-11 rounded-xl border border-[#25D366]/40 bg-[#DCFCE7]/50 hover:bg-[#DCFCE7] text-[#14532D] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+                   class="w-full h-11 rounded-xl bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#14532D] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
                     <span>Chat via WhatsApp</span>
                 </a>
@@ -83,7 +83,7 @@
                         data-delete-title="Hapus Pelanggan?"
                         data-delete-name="{{ $customer->nama_pelanggan }}"
                         data-delete-meta="{{ $customer->tipe_pelanggan === 'reseller' ? 'Mitra Reseller' : 'Pembeli Umum' }}"
-                        class="w-full h-11 rounded-xl border border-[#BA1A1A]/25 bg-[#FFDAD6]/40 hover:bg-[#FFDAD6] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                        class="w-full h-11 rounded-xl bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                     <span>Hapus Pelanggan</span>
                 </button>

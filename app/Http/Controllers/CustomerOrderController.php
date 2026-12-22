@@ -11,6 +11,7 @@ use App\Services\TransaksiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CustomerOrderController extends Controller
@@ -20,6 +21,8 @@ class CustomerOrderController extends Controller
      */
     public function index(Request $request): View
     {
+        Transaction::expireStaleOrders();
+
         return view('customer.order', $this->catalogData());
     }
 
@@ -155,9 +158,15 @@ class CustomerOrderController extends Controller
 
         $transaction = $service->proses($payload, null);
 
+        if ($validated['metode_bayar'] === 'transfer') {
+            $transaction->update([
+                'bank_tujuan' => $validated['bank_tujuan'] ?? 'BCA',
+            ]);
+        }
+
         return redirect()
             ->route('customer.order.receipt', ['nomor_transaksi' => $transaction->nomor_transaksi])
-            ->with('success', 'Pesanan berhasil dibuat! Simpan kode bukti atau QR di halaman ini.');
+            ->with('success', 'Pesanan berhasil dibuat! Silakan selesaikan pembayaran dan simpan kode bukti Anda.');
     }
 
     /**
@@ -165,6 +174,8 @@ class CustomerOrderController extends Controller
      */
     public function receipt(string $nomor_transaksi): View
     {
+        Transaction::expireStaleOrders();
+
         $transaction = Transaction::with(['details.product'])
             ->where('nomor_transaksi', $nomor_transaksi)
             ->firstOrFail();
@@ -175,10 +186,42 @@ class CustomerOrderController extends Controller
     }
 
     /**
+     * Upload bukti pembayaran (Transfer Bank / QRIS) langsung dari halaman bukti pesanan.
+     */
+    public function uploadProof(Request $request, string $nomor_transaksi): RedirectResponse
+    {
+        $transaction = Transaction::where('nomor_transaksi', $nomor_transaksi)->firstOrFail();
+
+        if ($transaction->isCancelled()) {
+            return back()->with('error', 'Pesanan ini sudah dibatalkan sehingga bukti pembayaran tidak dapat diunggah.');
+        }
+
+        $validated = $request->validate([
+            'bukti_bayar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'bukti_bayar.required' => 'Pilih foto bukti pembayaran terlebih dahulu.',
+            'bukti_bayar.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'bukti_bayar.mimes' => 'Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
+            'bukti_bayar.max' => 'Ukuran gambar maksimal 2 MB.',
+        ]);
+
+        if ($transaction->bukti_bayar) {
+            Storage::disk('public')->delete($transaction->bukti_bayar);
+        }
+
+        $path = $request->file('bukti_bayar')->store('payment-proofs', 'public');
+        $transaction->update(['bukti_bayar' => $path]);
+
+        return back()->with('success', 'Bukti pembayaran berhasil diunggah! Kasir akan segera memverifikasi pesanan Anda.');
+    }
+
+    /**
      * Halaman Cek Status Pesanan Online / Pick-Up.
      */
     public function track(Request $request): View
     {
+        Transaction::expireStaleOrders();
+
         $kode = strtoupper(trim((string) $request->query('kode', '')));
         $transaction = null;
         $notFound = false;

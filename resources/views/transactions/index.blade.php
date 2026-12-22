@@ -11,56 +11,56 @@
                 Daftar Transaksi &amp; Pesanan
             </h1>
             <p class="text-[14px] leading-[20px] text-[#475569]">
-                Kelola transaksi langsung di toko dan pesanan WhatsApp (Ambil di Toko / GoSend).
+                Kelola transaksi langsung di toko dan pesanan masuk dari Katalog Online (Ambil di Toko / GoSend).
             </p>
         </div>
 
         <a href="{{ route('transactions.create') }}"
            class="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors shrink-0 whitespace-nowrap shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)]">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-            <span>Catat Transaksi Baru</span>
+            <span>Catat Transaksi Toko</span>
         </a>
     </div>
 
-    {{-- 2. 4-Column Order Status Summary Row --}}
-    <section aria-label="Ringkasan status pesanan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-5 flex items-center justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+    {{-- 2. 4-Column Order Status Summary Row (Selesai & Dibatalkan dipisah) --}}
+    <section aria-label="Ringkasan status pesanan" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-4 sm:p-5 flex items-center justify-between gap-2.5 sm:gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex flex-col gap-1 min-w-0">
-                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Menunggu</span>
-                <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['menunggu'], 0, ',', '.') }}</span>
+                <span class="text-[11px] sm:text-[12px] font-semibold text-[#475569] truncate">Menunggu Konfirmasi</span>
+                <span class="text-[20px] sm:text-[24px] leading-[28px] sm:leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['menunggu'], 0, ',', '.') }}</span>
             </div>
-            <span class="w-10 h-10 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px] text-[#2563EB]" aria-hidden="true">schedule</span>
             </span>
         </div>
 
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-5 flex items-center justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-4 sm:p-5 flex items-center justify-between gap-2.5 sm:gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex flex-col gap-1 min-w-0">
-                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Diproses</span>
-                <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['diproses'], 0, ',', '.') }}</span>
+                <span class="text-[11px] sm:text-[12px] font-semibold text-[#475569] truncate">Siap Diambil / GoSend</span>
+                <span class="text-[20px] sm:text-[24px] leading-[28px] sm:leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['siap_diambil_dikirim'], 0, ',', '.') }}</span>
             </div>
-            <span class="w-10 h-10 rounded-[12px] bg-[#FEF3C7] flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[18px] text-[#D97706]" aria-hidden="true">autorenew</span>
-            </span>
-        </div>
-
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-5 flex items-center justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
-            <div class="flex flex-col gap-1 min-w-0">
-                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Siap Diambil / GoSend</span>
-                <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['siap_diambil_dikirim'], 0, ',', '.') }}</span>
-            </div>
-            <span class="w-10 h-10 rounded-[12px] bg-[#EEF2FF] flex items-center justify-center shrink-0">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-[#EEF2FF] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px] text-[#4F46E5]" aria-hidden="true">local_shipping</span>
             </span>
         </div>
 
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-5 flex items-center justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-4 sm:p-5 flex items-center justify-between gap-2.5 sm:gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex flex-col gap-1 min-w-0">
-                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Selesai Hari Ini</span>
-                <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['selesai_hari_ini'], 0, ',', '.') }}</span>
+                <span class="text-[11px] sm:text-[12px] font-semibold text-[#475569] truncate">Selesai Hari Ini</span>
+                <span class="text-[20px] sm:text-[24px] leading-[28px] sm:leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['selesai_hari_ini'], 0, ',', '.') }}</span>
             </div>
-            <span class="w-10 h-10 rounded-[12px] bg-[#DCFCE7] flex items-center justify-center shrink-0">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-[#DCFCE7] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px] text-[#059669]" aria-hidden="true">check_circle</span>
+            </span>
+        </div>
+
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-4 sm:p-5 flex items-center justify-between gap-2.5 sm:gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+            <div class="flex flex-col gap-1 min-w-0">
+                <span class="text-[11px] sm:text-[12px] font-semibold text-[#475569] truncate">Dibatalkan</span>
+                <span class="text-[20px] sm:text-[24px] leading-[28px] sm:leading-[32px] font-bold text-[#0F172A] tabular-nums">{{ number_format($statusCounts['dibatalkan'], 0, ',', '.') }}</span>
+            </div>
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-[12px] bg-[#FFE4E6] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px] text-[#BA1A1A]" aria-hidden="true">cancel</span>
             </span>
         </div>
     </section>
@@ -83,6 +83,7 @@
                         class="px-3 py-2.5 pr-8 rounded-[12px] bg-[#F7F8FC] border border-[#E2E8F0] text-[12px] font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]">
                     <option value="">Kanal: Semua</option>
                     <option value="toko" @selected(request('kanal') === 'toko')>Kanal: Toko</option>
+                    <option value="web" @selected(request('kanal') === 'web')>Kanal: Katalog Online</option>
                     <option value="wa" @selected(request('kanal') === 'wa')>Kanal: WhatsApp</option>
                 </select>
 
@@ -97,10 +98,10 @@
                 <select name="status" aria-label="Filter status" onchange="this.form.submit()"
                         class="px-3 py-2.5 pr-8 rounded-[12px] bg-[#F7F8FC] border border-[#E2E8F0] text-[12px] font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]">
                     <option value="">Status: Semua</option>
-                    <option value="menunggu" @selected(request('status') === 'menunggu')>Menunggu</option>
-                    <option value="diproses" @selected(request('status') === 'diproses')>Diproses</option>
+                    <option value="menunggu" @selected(request('status') === 'menunggu')>Menunggu Konfirmasi</option>
                     <option value="siap_diambil_dikirim" @selected(request('status') === 'siap_diambil_dikirim')>Siap / GoSend</option>
                     <option value="selesai" @selected(request('status') === 'selesai')>Selesai</option>
+                    <option value="dibatalkan" @selected(request('status') === 'dibatalkan')>Dibatalkan</option>
                 </select>
 
                 <select name="sort" aria-label="Urutkan transaksi" onchange="this.form.submit()"
@@ -139,6 +140,8 @@
                             $customerName = $trx->nama_pemesan ?? $trx->customer?->nama_pelanggan ?? 'Pelanggan Umum';
                             $channelBadge = match (true) {
                                 $trx->kanal === 'toko' => ['label' => 'Toko', 'style' => 'background-color:#F1F5F9;color:#475569;'],
+                                $trx->kanal === 'web' && $trx->metode_pengiriman === 'gosend' => ['label' => 'Katalog · GoSend', 'style' => 'background-color:#EEF2FF;color:#4338CA;'],
+                                $trx->kanal === 'web' => ['label' => 'Katalog · Ambil di Toko', 'style' => 'background-color:#E0F2FE;color:#0369A1;'],
                                 $trx->metode_pengiriman === 'gosend' => ['label' => 'WA · GoSend', 'style' => 'background-color:#EEF2FF;color:#4338CA;'],
                                 default => ['label' => 'WA · Ambil di Toko', 'style' => 'background-color:#E0F2FE;color:#0369A1;'],
                             };
@@ -154,10 +157,10 @@
                                 default => strtoupper((string) $trx->metode_bayar),
                             };
                             $statusStyle = match ($trx->status) {
-                                'menunggu' => 'background-color:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE;',
-                                'diproses' => 'background-color:#FEF3C7;color:#B45309;border-color:#FDE68A;',
-                                'siap_diambil_dikirim' => 'background-color:#EEF2FF;color:#4338CA;border-color:#C7D2FE;',
-                                default => 'background-color:#DCFCE7;color:#047857;border-color:#A7F3D0;',
+                                'menunggu' => 'background-color:#EFF6FF;color:#1D4ED8;',
+                                'siap_diambil_dikirim' => 'background-color:#EEF2FF;color:#4338CA;',
+                                'dibatalkan' => 'background-color:#FFE4E6;color:#93000A;',
+                                default => 'background-color:#DCFCE7;color:#047857;',
                             };
                             $detailPayload = [
                                 'code' => $trx->nomor_transaksi,
@@ -166,8 +169,12 @@
                                 'channelLabel' => $channelBadge['label'],
                                 'channelStyle' => $channelBadge['style'],
                                 'priceType' => $trx->tipe_harga === 'reseller' ? 'Reseller' : 'Normal',
-                                'payment' => $paymentLabel,
+                                'payment' => $paymentLabel . ($trx->bank_tujuan ? ' (' . $trx->bank_tujuan . ')' : ''),
                                 'total' => 'Rp ' . number_format($trx->total_harga, 0, ',', '.'),
+                                'status' => $trx->status,
+                                'isNonCash' => in_array($trx->metode_bayar, ['qris', 'transfer'], true),
+                                'statusUrl' => route('transactions.status.update', $trx),
+                                'proofUrl' => $trx->bukti_bayar_url,
                                 'showUrl' => route('transactions.show', $trx),
                                 'items' => $trx->details->map(fn ($d) => ($d->product?->nama_produk ?? 'Produk') . ' (' . $d->qty . 'x)')->values()->all(),
                             ];
@@ -195,9 +202,18 @@
                                 </span>
                             </td>
                             <td class="py-4 px-3 align-middle whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1.5 text-[14px] text-[#475569]">
-                                    <span class="material-symbols-outlined text-[16px] text-[#64748B]" aria-hidden="true">{{ $paymentIcon }}</span>
-                                    <span>{{ $paymentLabel }}</span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="inline-flex items-center gap-1.5 text-[14px] text-[#475569]">
+                                        <span class="material-symbols-outlined text-[16px] text-[#64748B]" aria-hidden="true">{{ $paymentIcon }}</span>
+                                        <span>{{ $paymentLabel }}</span>
+                                    </div>
+                                    @if ($trx->bukti_bayar_url)
+                                        <button type="button"
+                                                data-tx-detail='@json($detailPayload)'
+                                                class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#047857] hover:bg-[#BBF7D0] text-[11px] font-semibold transition-colors">
+                                            Cek Bukti
+                                        </button>
+                                    @endif
                                 </div>
                             </td>
                             <td class="py-4 px-3 align-middle text-right whitespace-nowrap">
@@ -206,27 +222,52 @@
                                 </span>
                             </td>
                             <td class="py-4 px-3 align-middle whitespace-nowrap">
-                                <form method="POST" action="{{ route('transactions.status.update', $trx) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="status"
-                                            onchange="this.form.submit()"
-                                            aria-label="Status transaksi {{ $trx->nomor_transaksi }}"
-                                            class="pl-3 pr-7 py-1.5 rounded-full border text-[12px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#2563EB] transition-colors cursor-pointer"
-                                            style="{{ $statusStyle }}">
-                                        <option value="menunggu" @selected($trx->status === 'menunggu')>Menunggu</option>
-                                        <option value="diproses" @selected($trx->status === 'diproses')>Diproses</option>
-                                        <option value="siap_diambil_dikirim" @selected($trx->status === 'siap_diambil_dikirim')>Siap / GoSend</option>
-                                        <option value="selesai" @selected($trx->status === 'selesai')>Selesai</option>
-                                    </select>
-                                </form>
+                                @if ($trx->isCancelled())
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold" style="{{ $statusStyle }}">
+                                        Dibatalkan
+                                    </span>
+                                @else
+                                    <form method="POST" action="{{ route('transactions.status.update', $trx) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="status"
+                                                onchange="this.form.submit()"
+                                                aria-label="Status transaksi {{ $trx->nomor_transaksi }}"
+                                                class="pl-3 pr-7 py-1.5 rounded-full border-0 text-[12px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 transition-colors cursor-pointer"
+                                                style="{{ $statusStyle }}">
+                                            <option value="menunggu" @selected($trx->status === 'menunggu')>Menunggu Konfirmasi</option>
+                                            <option value="siap_diambil_dikirim" @selected($trx->status === 'siap_diambil_dikirim')>Siap / GoSend</option>
+                                            <option value="selesai" @selected($trx->status === 'selesai')>Selesai</option>
+                                            <option value="dibatalkan">Dibatalkan</option>
+                                        </select>
+                                    </form>
+                                @endif
                             </td>
                             <td class="py-4 pl-3 align-middle text-right whitespace-nowrap">
-                                <button type="button"
-                                        data-tx-detail='@json($detailPayload)'
-                                        class="px-3 py-1.5 rounded-[6px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF] transition-colors">
-                                    Detail
-                                </button>
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if ($trx->status === 'menunggu')
+                                        <button type="button"
+                                                data-tx-detail='@json($detailPayload)'
+                                                class="px-3 py-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12px] font-semibold transition-colors">
+                                            {{ $trx->bukti_bayar_url ? 'Cek & Konfirmasi' : 'Konfirmasi' }}
+                                        </button>
+                                    @elseif ($trx->status === 'siap_diambil_dikirim')
+                                        <form method="POST" action="{{ route('transactions.status.update', $trx) }}" class="inline">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="selesai">
+                                            <button type="submit"
+                                                    class="px-3 py-1.5 rounded-full bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#047857] text-[12px] font-semibold transition-colors">
+                                                Selesai
+                                            </button>
+                                        </form>
+                                    @endif
+                                    <button type="button"
+                                            data-tx-detail='@json($detailPayload)'
+                                            class="px-3 py-1.5 rounded-[6px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF] transition-colors">
+                                        Detail
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -274,9 +315,10 @@
             </div>
             <div id="tx-detail-body" class="p-6 flex flex-col gap-5"></div>
         </div>
-        <div class="p-6 border-t border-[#E2E8F0] flex items-center gap-3">
+        <div class="p-6 border-t border-[#E2E8F0] flex flex-col gap-2.5">
+            <div id="tx-drawer-actions" class="hidden flex-col gap-2"></div>
             <a id="tx-detail-full-link" href="#"
-               class="flex-1 py-3 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-center text-[14px] font-semibold transition-colors">
+               class="w-full py-3 rounded-full bg-[#F1F5F9] text-[#0F172A] hover:bg-[#E2E8F0] text-center text-[13px] font-semibold transition-colors">
                 Lihat Halaman Lengkap →
             </a>
         </div>
@@ -288,8 +330,10 @@
             const backdrop = document.getElementById('tx-detail-backdrop');
             const codeEl = document.getElementById('tx-detail-code');
             const bodyEl = document.getElementById('tx-detail-body');
+            const actionsEl = document.getElementById('tx-drawer-actions');
             const fullLinkEl = document.getElementById('tx-detail-full-link');
             const closeBtn = document.getElementById('tx-close-detail-btn');
+            const csrfToken = @json(csrf_token());
 
             const closeDrawer = () => {
                 drawer?.classList.add('hidden');
@@ -305,6 +349,19 @@
                     const itemsHtml = (tx.items || []).length
                         ? tx.items.map((item) => `<li class="px-3.5 py-2.5 rounded-[12px] bg-[#F1F5F9] text-[13px] text-[#0F172A]">${item}</li>`).join('')
                         : '<li class="px-3.5 py-2.5 rounded-[12px] bg-[#F1F5F9] text-[13px] text-[#64748B]">Tidak ada rincian item.</li>';
+
+                    const proofHtml = tx.proofUrl
+                        ? `<div class="flex flex-col gap-2">
+                                <span class="text-[12px] font-semibold text-[#0F172A]">Bukti Pembayaran Pelanggan</span>
+                                <a href="${tx.proofUrl}" target="_blank" rel="noopener" class="block rounded-[14px] bg-[#F7F8FC] p-2.5 hover:bg-[#EFF6FF] transition-colors">
+                                    <img src="${tx.proofUrl}" alt="Bukti Pembayaran" class="w-full max-h-56 rounded-[10px] object-contain bg-white">
+                                </a>
+                           </div>`
+                        : (tx.isNonCash && tx.status === 'menunggu'
+                            ? `<div class="rounded-[12px] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] font-medium text-[#92400E]">
+                                    Pelanggan belum mengunggah bukti pembayaran.
+                               </div>`
+                            : '');
 
                     bodyEl.innerHTML = `
                         <div class="p-4 rounded-[12px] bg-[#F7F8FC] border border-[#E2E8F0] flex flex-col gap-2">
@@ -325,6 +382,7 @@
                                 <span class="text-[12px] font-semibold text-[#0F172A]">${tx.payment || '-'}</span>
                             </div>
                         </div>
+                        ${proofHtml}
                         <div class="flex flex-col gap-2">
                             <span class="text-[12px] font-semibold text-[#0F172A]">Daftar Produk</span>
                             <ul class="flex flex-col gap-2">${itemsHtml}</ul>
@@ -334,6 +392,51 @@
                             <span class="text-[18px] font-bold text-[#0F172A] tabular-nums">${tx.total || 'Rp 0'}</span>
                         </div>
                     `;
+
+                    if (actionsEl && tx.statusUrl) {
+                        if (tx.status === 'menunggu') {
+                            actionsEl.innerHTML = `
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <form method="POST" action="${tx.statusUrl}">
+                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                        <input type="hidden" name="_method" value="PATCH">
+                                        <input type="hidden" name="status" value="siap_diambil_dikirim">
+                                        <button type="submit" class="w-full py-3 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors">
+                                            Konfirmasi &amp; Siapkan
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="${tx.statusUrl}">
+                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                        <input type="hidden" name="_method" value="PATCH">
+                                        <input type="hidden" name="status" value="dibatalkan">
+                                        <button type="submit" class="w-full py-3 rounded-full bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold transition-colors">
+                                            Tolak &amp; Batalkan
+                                        </button>
+                                    </form>
+                                </div>
+                            `;
+                            actionsEl.classList.remove('hidden');
+                            actionsEl.classList.add('flex');
+                        } else if (tx.status === 'siap_diambil_dikirim') {
+                            actionsEl.innerHTML = `
+                                <form method="POST" action="${tx.statusUrl}">
+                                    <input type="hidden" name="_token" value="${csrfToken}">
+                                    <input type="hidden" name="_method" value="PATCH">
+                                    <input type="hidden" name="status" value="selesai">
+                                    <button type="submit" class="w-full py-3 rounded-full bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#047857] text-[13px] font-semibold transition-colors">
+                                        Tandai Selesai
+                                    </button>
+                                </form>
+                            `;
+                            actionsEl.classList.remove('hidden');
+                            actionsEl.classList.add('flex');
+                        } else {
+                            actionsEl.innerHTML = '';
+                            actionsEl.classList.add('hidden');
+                            actionsEl.classList.remove('flex');
+                        }
+                    }
+
                     drawer?.classList.remove('hidden');
                     drawer?.classList.add('flex');
                     backdrop?.classList.remove('hidden');

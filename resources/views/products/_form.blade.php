@@ -45,7 +45,7 @@
 </div>
 
 @if ($errors->any())
-    <div class="rounded-[16px] border border-[#BA1A1A]/30 bg-[#FFDAD6] px-4 py-3 text-[13px] text-[#93000A]" role="alert">
+    <div class="rounded-[16px] bg-[#FFDAD6] px-4 py-3 text-[13px] text-[#93000A]" role="alert">
         <ul class="list-disc pl-5 space-y-1">
             @foreach ($errors->all() as $e)
                 <li>{{ $e }}</li>

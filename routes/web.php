@@ -32,6 +32,7 @@ Route::prefix('order')->group(function () {
     Route::get('/cek-reseller', [CustomerOrderController::class, 'checkReseller'])->name('customer.order.check_reseller');
     Route::get('/cek', [CustomerOrderController::class, 'track'])->name('customer.order.track');
     Route::get('/bukti/{nomor_transaksi}', [CustomerOrderController::class, 'receipt'])->name('customer.order.receipt');
+    Route::post('/bukti/{nomor_transaksi}/upload', [CustomerOrderController::class, 'uploadProof'])->name('customer.order.upload_proof');
 });
 
 Route::middleware('guest')->group(function () {

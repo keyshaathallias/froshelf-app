@@ -82,7 +82,7 @@
                         data-delete-title="Hapus Kategori?"
                         data-delete-name="{{ $category->nama_kategori }}"
                         data-delete-meta="{{ $productCount }} SKU terdaftar"
-                        class="w-full h-11 rounded-xl border border-[#BA1A1A]/25 bg-[#FFDAD6]/40 hover:bg-[#FFDAD6] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                        class="w-full h-11 rounded-xl bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                     <span>Hapus Kategori</span>
                 </button>

@@ -23,7 +23,7 @@
     </div>
 
     {{-- 2. 3-Column KPI Summary Row (Squircle icon on left) --}}
-    <section aria-label="Ringkasan supplier" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <section aria-label="Ringkasan supplier" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
         {{-- Card 1: Total Supplier Aktif --}}
         <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex items-center gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <span class="w-11 h-11 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">

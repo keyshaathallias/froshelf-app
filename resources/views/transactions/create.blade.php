@@ -12,12 +12,15 @@
             <span>Kembali ke Daftar Transaksi</span>
         </a>
         <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
-            Catat Transaksi Baru
+            Catat Transaksi Toko
         </h1>
+        <p class="text-[14px] leading-[20px] text-[#475569]">
+            Untuk pembelian langsung di kasir toko. Pesanan dari Katalog Online otomatis masuk ke daftar transaksi.
+        </p>
     </div>
 
     @if ($errors->any())
-        <div class="rounded-[16px] border border-[#BA1A1A]/30 bg-[#FFDAD6] px-4 py-3 text-[13px] text-[#93000A]" role="alert">
+        <div class="rounded-[16px] bg-[#FFDAD6] px-4 py-3 text-[13px] text-[#93000A]" role="alert">
             <p class="mb-1 font-semibold">Transaksi belum tersimpan. Periksa hal berikut:</p>
             <ul class="list-inside list-disc space-y-0.5">
                 @foreach ($errors->all() as $error)
@@ -32,146 +35,74 @@
         @csrf
 
         {{-- Hidden synced inputs --}}
-        <input type="hidden" id="kanal" name="kanal" value="{{ old('kanal', 'toko') }}">
+        <input type="hidden" id="kanal" name="kanal" value="toko">
         <input type="hidden" id="tipe_harga" name="tipe_harga" value="{{ old('tipe_harga', 'normal') }}">
         <input type="hidden" id="customer_id" name="customer_id" value="{{ old('customer_id') }}">
-        <input type="hidden" id="metode_pengiriman" name="metode_pengiriman" value="{{ old('metode_pengiriman', 'ambil') }}">
+        <input type="hidden" id="metode_pengiriman" name="metode_pengiriman" value="ambil">
         <input type="hidden" id="metode_bayar" name="metode_bayar" value="{{ old('metode_bayar', 'tunai') }}">
         <input type="hidden" id="transfer_bank" value="Bank BCA (1234-5678-90)">
         <input type="hidden" id="transfer_status" value="Sudah Ditransfer">
 
         {{-- LEFT COLUMN (8 cols): Card 1 + Card 2 --}}
         <div class="lg:col-span-8 space-y-6">
-            {{-- Card 1: Informasi Pesanan --}}
+            {{-- Card 1: Informasi Pembeli --}}
             <section class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 space-y-5 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
                 <h2 class="text-[16px] font-bold text-[#0F172A]">
-                    <span class="text-[#2563EB] mr-1.5">1.</span>Informasi Pesanan
+                    <span class="text-[#2563EB] mr-1.5">1.</span>Informasi Pembeli
                 </h2>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {{-- Kanal Penjualan Segmented Toggle --}}
-                    <div>
-                        <span class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Kanal Penjualan</span>
-                        <div class="grid grid-cols-2 rounded-[12px] bg-[#F1F5F9] p-1 border border-[#E2E8F0]" role="group" aria-label="Kanal Penjualan">
-                            <button type="button" data-kanal-btn="toko"
-                                    class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-colors">
-                                Langsung di Toko
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                    {{-- Pelanggan Terdaftar (Opsional) — Custom Dropdown --}}
+                    <div class="relative" data-custom-dropdown="customer">
+                        <span class="block mb-1.5 text-[12px] font-semibold text-[#475569]">
+                            Pelanggan Terdaftar <span class="font-normal text-[#64748B]">(Opsional)</span>
+                        </span>
+                        <button type="button"
+                                id="customer-dropdown-trigger"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-left text-sm text-[#0F172A] flex items-center justify-between gap-3 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-colors">
+                            <span id="customer-dropdown-label" class="truncate">Pembeli umum (tanpa profil)</span>
+                            <span class="material-symbols-outlined text-[18px] text-[#64748B] shrink-0" aria-hidden="true">expand_more</span>
+                        </button>
+
+                        <div id="customer-dropdown-menu"
+                             role="listbox"
+                             class="hidden absolute z-30 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg max-h-64 overflow-y-auto">
+                            <button type="button"
+                                    role="option"
+                                    data-customer-option=""
+                                    data-label="Pembeli umum (tanpa profil)"
+                                    class="w-full text-left rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]">
+                                Pembeli umum (tanpa profil)
                             </button>
-                            <button type="button" data-kanal-btn="wa"
-                                    class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-colors">
-                                Pesanan WhatsApp
-                            </button>
+                            @foreach ($customers as $c)
+                                @php
+                                    $custLabel = $c->nama_pelanggan . ' — ' . ($c->tipe_pelanggan === 'reseller' ? 'Reseller' : 'Umum') . ($c->nomor_whatsapp ? ' (' . $c->nomor_whatsapp . ')' : '');
+                                @endphp
+                                <button type="button"
+                                        role="option"
+                                        data-customer-option="{{ $c->id }}"
+                                        data-label="{{ $custLabel }}"
+                                        class="w-full text-left rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]">
+                                    {{ $custLabel }}
+                                </button>
+                            @endforeach
                         </div>
                     </div>
 
                     {{-- Tipe Harga Segmented Toggle --}}
                     <div>
                         <span class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Tipe Harga</span>
-                        <div class="grid grid-cols-2 rounded-[12px] bg-[#F1F5F9] p-1 border border-[#E2E8F0]" role="group" aria-label="Tipe Harga">
+                        <div class="grid grid-cols-2 h-12 rounded-xl bg-[#F1F5F9] p-1 border border-[#E2E8F0]" role="group" aria-label="Tipe Harga">
                             <button type="button" data-harga-btn="normal"
-                                    class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-colors">
+                                    class="rounded-[9px] text-[13px] font-semibold transition-colors">
                                 Harga Normal
                             </button>
                             <button type="button" data-harga-btn="reseller"
-                                    class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-colors">
+                                    class="rounded-[9px] text-[13px] font-semibold transition-colors">
                                 Harga Reseller
                             </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Pelanggan Terdaftar (Opsional) — Custom Dropdown --}}
-                <div class="relative" data-custom-dropdown="customer">
-                    <span class="block mb-1.5 text-[12px] font-semibold text-[#475569]">
-                        Pelanggan Terdaftar <span class="font-normal text-[#64748B]">(Opsional)</span>
-                    </span>
-                    <button type="button"
-                            id="customer-dropdown-trigger"
-                            aria-haspopup="listbox"
-                            aria-expanded="false"
-                            class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-left text-sm text-[#0F172A] flex items-center justify-between gap-3 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-colors">
-                        <span id="customer-dropdown-label" class="truncate">Pembeli umum (tanpa profil)</span>
-                        <span class="material-symbols-outlined text-[18px] text-[#64748B] shrink-0" aria-hidden="true">expand_more</span>
-                    </button>
-
-                    <div id="customer-dropdown-menu"
-                         role="listbox"
-                         class="hidden absolute z-30 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg max-h-64 overflow-y-auto">
-                        <button type="button"
-                                role="option"
-                                data-customer-option=""
-                                data-label="Pembeli umum (tanpa profil)"
-                                class="w-full text-left rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]">
-                            Pembeli umum (tanpa profil)
-                        </button>
-                        @foreach ($customers as $c)
-                            @php
-                                $custLabel = $c->nama_pelanggan . ' — ' . ($c->tipe_pelanggan === 'reseller' ? 'Reseller' : 'Umum') . ($c->nomor_whatsapp ? ' (' . $c->nomor_whatsapp . ')' : '');
-                            @endphp
-                            <button type="button"
-                                    role="option"
-                                    data-customer-option="{{ $c->id }}"
-                                    data-label="{{ $custLabel }}"
-                                    class="w-full text-left rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]">
-                                {{ $custLabel }}
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-
-                {{-- Detail Pengiriman WhatsApp --}}
-                <div id="wa-fields" class="hidden pt-4 border-t border-[#E2E8F0] space-y-4">
-                    <h3 class="text-[14px] font-bold text-[#0F172A]">Detail Pengiriman WhatsApp</h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label for="nama_pemesan" class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Nama Pemesan</label>
-                            <input id="nama_pemesan" name="nama_pemesan" type="text" value="{{ old('nama_pemesan') }}"
-                                   placeholder="Contoh: Ibu Siti"
-                                   class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none">
-                        </div>
-                        <div>
-                            <label for="nomor_wa" class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Nomor WhatsApp</label>
-                            <input id="nomor_wa" name="nomor_wa" type="text" inputmode="tel" value="{{ old('nomor_wa') }}"
-                                   placeholder="0812-3456-7890"
-                                   class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0F172A] tabular-nums focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none">
-                        </div>
-                    </div>
-
-                    <div>
-                        <span class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Metode Pengiriman</span>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button type="button" data-kirim-btn="ambil"
-                                    class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors">
-                                <span class="mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0" data-kirim-dot="ambil"></span>
-                                <div>
-                                    <span class="block text-[13px] font-semibold text-[#0F172A]">Ambil di Toko</span>
-                                    <span class="block text-[12px] text-[#64748B]">Tanpa ongkos kirim</span>
-                                </div>
-                            </button>
-
-                            <button type="button" data-kirim-btn="gosend"
-                                    class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors">
-                                <span class="mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0" data-kirim-dot="gosend"></span>
-                                <div>
-                                    <span class="block text-[13px] font-semibold text-[#0F172A]">Kirim GoSend / Kurir Online</span>
-                                    <span class="block text-[12px] text-[#64748B]">Isi alamat &amp; ongkir</span>
-                                </div>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="gosend-wrap" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="md:col-span-2">
-                            <label for="alamat_pengiriman" class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Alamat Pengiriman &amp; Patokan</label>
-                            <input id="alamat_pengiriman" name="alamat_pengiriman" type="text" value="{{ old('alamat_pengiriman') }}"
-                                   placeholder="Jl. Melati No. 14, Sukamaju"
-                                   class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none">
-                        </div>
-                        <div>
-                            <label for="ongkir" class="block mb-1.5 text-[12px] font-semibold text-[#475569]">Ongkir (Rp)</label>
-                            <input id="ongkir" name="ongkir" type="number" min="0" value="{{ old('ongkir', 0) }}"
-                                   class="h-12 w-full rounded-xl border-[1.5px] border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0F172A] tabular-nums focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none">
                         </div>
                     </div>
                 </div>
@@ -435,10 +366,6 @@
         }
 
         function recalc() {
-            const isWa = $('kanal').value === 'wa';
-            const isGosend = isWa && $('metode_pengiriman').value === 'gosend';
-            const ongkir = isGosend ? (parseInt($('ongkir').value, 10) || 0) : 0;
-
             let subtotal = 0;
             let totalQty = 0;
             items.forEach((row) => {
@@ -447,12 +374,11 @@
                 subtotal += unitPrice(row.product_id) * qty;
             });
 
-            const total = subtotal + ongkir;
+            const total = subtotal;
             $('cart-count-badge').textContent = `${items.length} produk · ${totalQty} item`;
             $('subtotal-label').textContent = `Subtotal Produk (${totalQty} item)`;
             $('subtotal-text').textContent = rp(subtotal);
-            $('ongkir-text').textContent = rp(ongkir);
-            $('summary-ongkir-row').classList.toggle('hidden', !isGosend);
+            $('summary-ongkir-row')?.classList.add('hidden');
             $('total-text').textContent = rp(total);
 
             const paid = parseInt($('uang_dibayar').value, 10) || 0;
@@ -512,19 +438,9 @@
         }
 
         function syncUI() {
-            const kanal = $('kanal').value;
             const harga = $('tipe_harga').value;
-            const kirim = $('metode_pengiriman').value;
             const bayar = $('metode_bayar').value;
             const tfStatus = $('transfer_status').value;
-
-            document.querySelectorAll('[data-kanal-btn]').forEach((btn) => {
-                const active = btn.getAttribute('data-kanal-btn') === kanal;
-                btn.classList.toggle('bg-[#2563EB]', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('shadow-xs', active);
-                btn.classList.toggle('text-[#475569]', !active);
-            });
 
             document.querySelectorAll('[data-harga-btn]').forEach((btn) => {
                 const active = btn.getAttribute('data-harga-btn') === harga;
@@ -532,21 +448,6 @@
                 btn.classList.toggle('text-white', active);
                 btn.classList.toggle('shadow-xs', active);
                 btn.classList.toggle('text-[#475569]', !active);
-            });
-
-            document.querySelectorAll('[data-kirim-btn]').forEach((btn) => {
-                const key = btn.getAttribute('data-kirim-btn');
-                const active = key === kirim;
-                btn.classList.toggle('border-[#2563EB]', active);
-                btn.classList.toggle('bg-[#EFF6FF]', active);
-                btn.classList.toggle('border-[#E2E8F0]', !active);
-                btn.classList.toggle('bg-white', !active);
-                const dot = document.querySelector(`[data-kirim-dot="${key}"]`);
-                if (dot) {
-                    dot.classList.toggle('border-[#2563EB]', active);
-                    dot.classList.toggle('border-[#CBD5E1]', !active);
-                    dot.innerHTML = active ? '<span class="h-2 w-2 rounded-full bg-[#2563EB]"></span>' : '';
-                }
             });
 
             document.querySelectorAll('[data-bayar-btn]').forEach((btn) => {
@@ -567,10 +468,6 @@
                 btn.classList.toggle('text-[#475569]', !active);
             });
 
-            const isWa = kanal === 'wa';
-            const isGosend = isWa && kirim === 'gosend';
-            $('wa-fields').classList.toggle('hidden', !isWa);
-            $('gosend-wrap').classList.toggle('hidden', !isGosend);
             $('tunai-wrap').classList.toggle('hidden', bayar !== 'tunai');
             $('transfer-wrap').classList.toggle('hidden', bayar !== 'transfer');
             $('qris-wrap').classList.toggle('hidden', bayar !== 'qris');
@@ -604,9 +501,6 @@
                 const c = customers[val];
                 if (c) {
                     $('tipe_harga').value = c.tipe === 'reseller' ? 'reseller' : 'normal';
-                    if (!$('nama_pemesan').value) $('nama_pemesan').value = c.nama || '';
-                    if (!$('nomor_wa').value) $('nomor_wa').value = c.wa || '';
-                    if (!$('alamat_pengiriman').value) $('alamat_pengiriman').value = c.alamat || '';
                     syncUI();
                 }
             });
@@ -702,21 +596,9 @@
         });
 
         // Segmented & card toggles
-        document.querySelectorAll('[data-kanal-btn]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                $('kanal').value = btn.getAttribute('data-kanal-btn');
-                syncUI();
-            });
-        });
         document.querySelectorAll('[data-harga-btn]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 $('tipe_harga').value = btn.getAttribute('data-harga-btn');
-                syncUI();
-            });
-        });
-        document.querySelectorAll('[data-kirim-btn]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                $('metode_pengiriman').value = btn.getAttribute('data-kirim-btn');
                 syncUI();
             });
         });
@@ -761,7 +643,7 @@
             recalc();
         });
 
-        ['ongkir', 'uang_dibayar'].forEach((id) => $(id).addEventListener('input', recalc));
+        $('uang_dibayar')?.addEventListener('input', recalc);
 
         // Append Transfer bank & status note cleanly on submit
         $('trx-form').addEventListener('submit', () => {
