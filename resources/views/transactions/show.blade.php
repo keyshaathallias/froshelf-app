@@ -23,7 +23,7 @@
                 <h1 class="font-mono text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
                     {{ $transaction->nomor_transaksi }}
                 </h1>
-                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold {{ $transaction->kanalBadgeClass() }}">
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold {{ $transaction->kanalBadgeClass() }}">
                     {{ $transaction->kanalLabel() }}
                 </span>
                 @if ($transaction->pickup_code)
@@ -159,7 +159,21 @@
                 <dt>Total Tagihan</dt><dd class="text-[16px] font-extrabold text-[#2563EB] tabular-nums">{{ $rp($transaction->total_harga) }}</dd>
                 <dt>Dibayar</dt><dd class="tabular-nums text-[#0F172A]">{{ $rp($transaction->uang_dibayar) }}</dd>
                 <dt>Kembalian</dt><dd class="tabular-nums text-[#0F172A]">{{ $rp($transaction->kembalian) }}</dd>
+                @if ($transaction->bank_tujuan)
+                    <dt>Bank Tujuan</dt><dd class="font-semibold text-[#0F172A]">Bank {{ $transaction->bank_tujuan }}</dd>
+                @endif
             </dl>
+
+            @if ($transaction->bukti_bayar_url)
+                <div class="pt-3 border-t border-[#E2E8F0] space-y-2">
+                    <span class="block text-[12px] font-semibold text-[#475569]">Bukti Pembayaran Pelanggan</span>
+                    <a href="{{ $transaction->bukti_bayar_url }}" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-[#F7F8FC] p-2.5 hover:border-[#2563EB] transition-colors">
+                        <img src="{{ $transaction->bukti_bayar_url }}" alt="Bukti Pembayaran" class="h-16 w-16 rounded-[10px] object-cover bg-white border border-[#E2E8F0]">
+                        <span class="text-[12px] font-semibold text-[#2563EB]">Lihat ukuran penuh ↗</span>
+                    </a>
+                </div>
+            @endif
         </section>
     </div>
 

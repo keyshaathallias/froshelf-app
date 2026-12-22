@@ -26,6 +26,7 @@ class StoreCustomerOrderRequest extends FormRequest
             'alamat_pengiriman' => ['required_if:metode_pengiriman,gosend', 'nullable', 'string', 'max:500'],
             'patokan' => ['required_if:metode_pengiriman,gosend', 'nullable', 'string', 'max:180'],
             'metode_bayar' => ['required', 'in:tunai,transfer,qris'],
+            'bank_tujuan' => ['nullable', 'in:BCA,Mandiri,BRI,BNI'],
             'catatan' => ['nullable', 'string', 'max:300'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],

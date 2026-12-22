@@ -88,7 +88,7 @@
                         </p>
                     </div>
 
-                    <div class="rounded-[14px] border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4">
+                    <div class="rounded-[14px] bg-[#EFF6FF] p-4">
                         <span class="block text-[12px] font-semibold text-[#1D4ED8]">Harga Reseller (Mitra)</span>
                         <p class="mt-1.5 text-[22px] leading-[28px] font-extrabold text-[#2563EB] tabular-nums">
                             Rp {{ number_format($product->harga_reseller, 0, ',', '.') }}
@@ -195,9 +195,10 @@
                 <div class="pt-2 border-t border-[#E2E8F0]">
                     <button type="button"
                             data-delete-url="{{ route('products.destroy', $product) }}"
+                            data-delete-title="Hapus Produk?"
                             data-delete-name="{{ $product->nama_produk }}"
-                            data-delete-sku="{{ $product->kode_sku }}"
-                            class="w-full h-11 rounded-xl border border-[#BA1A1A]/25 bg-[#FFDAD6]/40 hover:bg-[#FFDAD6] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                            data-delete-meta="SKU: {{ $product->kode_sku }}"
+                            class="w-full h-11 rounded-xl bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                         <span>Hapus Produk</span>
                     </button>
@@ -207,6 +208,6 @@
     </div>
 
     @if (auth()->user()->isPemilik())
-        @include('products._delete-modal')
+        @include('partials.delete-modal')
     @endif
 @endsection

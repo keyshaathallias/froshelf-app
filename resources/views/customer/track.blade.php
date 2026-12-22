@@ -48,7 +48,7 @@
         </section>
 
         @if ($notFound)
-            <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <div class="rounded-xl bg-[#FFE4E6] px-4 py-3 text-sm text-[#93000A]">
                 Pesanan dengan kode <strong>{{ $kode }}</strong> tidak ditemukan. Periksa kembali penulisan kode bukti Anda.
             </div>
         @endif

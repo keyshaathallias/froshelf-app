@@ -75,17 +75,17 @@
     @endif
 
     {{-- 2. 4-Column KPI Bento Row --}}
-    <section aria-label="Ringkasan metrik utama" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <section aria-label="Ringkasan metrik utama" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {{-- Card 1: Omzet --}}
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
-                <span class="text-[12px] font-semibold text-[#475569] whitespace-nowrap">Omzet {{ $rangeLabel }}</span>
-                <span class="w-11 h-11 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined text-[18px] text-[#2563EB]" aria-hidden="true">payments</span>
+                <span class="text-[11px] sm:text-[12px] font-semibold text-[#475569] truncate">Omzet {{ $rangeLabel }}</span>
+                <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[16px] sm:text-[18px] text-[#2563EB]" aria-hidden="true">payments</span>
                 </span>
             </div>
-            <div class="flex items-baseline justify-between gap-2">
-                <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
+            <div class="flex flex-wrap items-baseline justify-between gap-1.5">
+                <span class="text-[16px] sm:text-[20px] xl:text-[24px] leading-tight font-bold text-[#0F172A] tabular-nums">
                     Rp {{ number_format($omzetPeriode, 0, ',', '.') }}
                 </span>
                 @if ($omzetChangePercent !== null)
@@ -127,7 +127,7 @@
                 {{ number_format($pesananWaAktif, 0, ',', '.') }}
             </span>
             <span class="text-[12px] text-[#475569] tabular-nums">
-                {{ $pesananMenunggu }} menunggu · {{ $pesananDiproses }} diproses
+                {{ $pesananMenunggu }} menunggu · {{ $pesananSiap }} siap diambil
             </span>
         </div>
 

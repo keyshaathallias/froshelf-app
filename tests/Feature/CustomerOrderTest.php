@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CustomerOrderTest extends TestCase
@@ -57,10 +59,10 @@ class CustomerOrderTest extends TestCase
             ->assertSee('Keranjang Belanja &amp; Checkout', false)
             ->assertSee('Daftar Pesanan')
             ->assertSee('Ringkasan Pembayaran')
-            ->assertSee('Kirim Pesan WhatsApp')
-            ->assertSee('Salin Format Pesan')
-            ->assertDontSee('Metode Pembayaran')
-            ->assertDontSee('Buat Pesanan &amp; Dapatkan Kode Bukti', false)
+            ->assertSee('Metode Pembayaran')
+            ->assertSee('Buat Pesanan Sekarang')
+            ->assertSee('QRIS')
+            ->assertSee('Transfer')
             ->assertDontSee('Sejak 2017');
 
         $this->get(route('customer.order.track'))
@@ -205,12 +207,7 @@ class CustomerOrderTest extends TestCase
         $this->assertNull($transaction->pickup_code);
         $this->assertSame('Jl. Merdeka No. 10 (Patokan: Depan Alfamart)', $transaction->alamat_pengiriman);
 
-        // menunggu -> diproses
-        $this->actingAs($staf)->patch(route('transactions.status.update', $transaction))->assertRedirect();
-        $this->assertSame('diproses', $transaction->fresh()->status);
-        $this->assertSame($staf->id, $transaction->fresh()->user_id);
-
-        // diproses -> siap_diambil_dikirim (Dikirim) + info kurir & ongkir
+        // menunggu -> siap_diambil_dikirim (Dikirim) + info kurir & ongkir
         $this->actingAs($staf)->patch(route('transactions.status.update', $transaction), [
             'courier_info' => 'GoSend - Pak Anton (B 4321 XYZ)',
             'ongkir' => 12000,
@@ -218,6 +215,7 @@ class CustomerOrderTest extends TestCase
 
         $fresh = $transaction->fresh();
         $this->assertSame('siap_diambil_dikirim', $fresh->status);
+        $this->assertSame($staf->id, $fresh->user_id);
         $this->assertSame('GoSend - Pak Anton (B 4321 XYZ)', $fresh->courier_info);
         $this->assertSame(12000, (int) $fresh->ongkir);
         $this->assertSame(62000, (int) $fresh->total_harga); // 50000 + 12000
@@ -242,5 +240,100 @@ class CustomerOrderTest extends TestCase
 
         $this->assertSame(0, Transaction::count());
         $this->assertSame(2, $product->fresh()->stok_saat_ini);
+    }
+
+    public function test_stale_waiting_order_expires_after_timeout_and_restores_stock(): void
+    {
+        $staf = User::factory()->create(['role' => 'staf']);
+        $product = $this->seedProduct(10);
+
+        $this->post(route('customer.order.store'), [
+            'nama_pemesan' => 'Pelanggan Iseng',
+            'nomor_wa' => '081234567899',
+            'metode_pengiriman' => 'ambil',
+            'metode_bayar' => 'tunai',
+            'items' => [
+                ['product_id' => $product->id, 'qty' => 4],
+            ],
+        ])->assertRedirect();
+
+        $trx = Transaction::firstOrFail();
+        $this->assertSame(6, $product->fresh()->stok_saat_ini);
+
+        // Simulasikan pesanan sudah lewat batas waktu 2 jam
+        Transaction::whereKey($trx->id)->update([
+            'created_at' => now()->subHours(3),
+            'updated_at' => now()->subHours(3),
+        ]);
+
+        // Saat kasir membuka daftar transaksi, pesanan kadaluarsa otomatis dibatalkan & stok kembali
+        $this->actingAs($staf)->get(route('transactions.index'))->assertOk();
+
+        $this->assertSame('dibatalkan', $trx->fresh()->status);
+        $this->assertSame(10, $product->fresh()->stok_saat_ini);
+
+        // Kode pick-up dari pesanan yang sudah dibatalkan tidak bisa diverifikasi lagi
+        $this->actingAs($staf)
+            ->post(route('transactions.verify_pickup'), ['pickup_code' => $trx->pickup_code])
+            ->assertSessionHas('error');
+    }
+
+    public function test_customer_can_select_bank_or_qris_and_upload_payment_proof(): void
+    {
+        Storage::fake('public');
+        $staf = User::factory()->create(['role' => 'staf']);
+        $product = $this->seedProduct(10);
+
+        $this->post(route('customer.order.store'), [
+            'nama_pemesan' => 'Ibu Rina',
+            'nomor_wa' => '081234567800',
+            'metode_pengiriman' => 'ambil',
+            'metode_bayar' => 'transfer',
+            'bank_tujuan' => 'Mandiri',
+            'items' => [
+                ['product_id' => $product->id, 'qty' => 2],
+            ],
+        ])->assertRedirect();
+
+        $trx = Transaction::firstOrFail();
+        $this->assertSame('Mandiri', $trx->bank_tujuan);
+
+        // Tahap 1: Sebelum upload bukti, QR Pick-Up tidak boleh muncul bersamaan
+        $this->get(route('customer.order.receipt', ['nomor_transaksi' => $transaction->nomor_transaksi ?? $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertSee('Bank Mandiri')
+            ->assertSee('1400-0123-4567-8')
+            ->assertDontSee('Tunjukkan Kode atau QR Ini ke Kasir');
+
+        // Tahap 2: Upload bukti pembayaran -> tampil menunggu konfirmasi kasir, QR Pick-Up tetap belum muncul
+        $this->post(route('customer.order.upload_proof', ['nomor_transaksi' => $trx->nomor_transaksi]), [
+            'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg', 600, 800),
+        ])->assertRedirect();
+
+        $trx->refresh();
+        $this->assertNotNull($trx->bukti_bayar);
+        Storage::disk('public')->assertExists($trx->bukti_bayar);
+
+        $this->get(route('customer.order.receipt', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertSee('Menunggu Konfirmasi Pembayaran')
+            ->assertDontSee('Tunjukkan Kode atau QR Ini ke Kasir');
+
+        // Kasir melihat Bank Tujuan & Bukti Pembayaran di detail transaksi, lalu memajukan status ke Siap Diambil
+        $this->actingAs($staf)
+            ->get(route('transactions.show', $trx))
+            ->assertOk()
+            ->assertSee('Bank Mandiri')
+            ->assertSee('Bukti Pembayaran Pelanggan');
+
+        $this->actingAs($staf)
+            ->patch(route('transactions.status.update', $trx), ['status' => 'siap_diambil_dikirim'])
+            ->assertRedirect();
+
+        // Tahap 3: Setelah dikonfirmasi kasir, baru QR & Kode Pick-Up tampil
+        $this->get(route('customer.order.receipt', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertSee('Tunjukkan Kode atau QR Ini ke Kasir')
+            ->assertSee($trx->pickup_code);
     }
 }

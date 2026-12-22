@@ -79,7 +79,7 @@
     </form>
 
     {{-- 3. 4-Column KPI Summary Row --}}
-    <section aria-label="Ringkasan omzet dan metode pembayaran" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <section aria-label="Ringkasan omzet dan metode pembayaran" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {{-- Card 1: Total Omzet --}}
         <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
@@ -284,7 +284,7 @@
 
         {{-- TAB 3: Kondisi Stok & Expired --}}
         <div data-report-panel="stok" class="{{ $activeReportTab === 'stok' ? '' : 'hidden' }} space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
                 <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] p-4 flex items-center justify-between">
                     <span class="text-[13px] font-semibold text-[#475569]">Stok Aman</span>
                     <span class="text-[16px] font-bold text-[#059669] tabular-nums">{{ $rekapStok['aman'] }} SKU</span>

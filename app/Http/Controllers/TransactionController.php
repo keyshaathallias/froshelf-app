@@ -13,6 +13,8 @@ class TransactionController extends Controller
 {
     public function index(Request $request)
     {
+        Transaction::expireStaleOrders();
+
         $search = trim((string) $request->query('search', ''));
         $kanal = (string) $request->query('kanal', '');
         $bayar = (string) $request->query('metode_bayar', '');
@@ -38,7 +40,7 @@ class TransactionController extends Controller
             $query->where('metode_bayar', $bayar);
         }
 
-        if (in_array($status, ['menunggu', 'diproses', 'siap_diambil_dikirim', 'selesai'], true)) {
+        if (in_array($status, ['menunggu', 'siap_diambil_dikirim', 'selesai', 'dibatalkan'], true)) {
             $query->where('status', $status);
         }
 
@@ -52,9 +54,9 @@ class TransactionController extends Controller
 
         $statusCounts = [
             'menunggu' => Transaction::where('status', 'menunggu')->count(),
-            'diproses' => Transaction::where('status', 'diproses')->count(),
             'siap_diambil_dikirim' => Transaction::where('status', 'siap_diambil_dikirim')->count(),
             'selesai_hari_ini' => Transaction::where('status', 'selesai')->whereDate('tanggal', today())->count(),
+            'dibatalkan' => Transaction::where('status', 'dibatalkan')->count(),
         ];
 
         return view('transactions.index', compact('transactions', 'statusCounts'));

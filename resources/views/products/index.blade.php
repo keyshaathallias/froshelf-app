@@ -25,7 +25,7 @@
     </div>
 
     {{-- 2. 3-Column KPI Summary Row --}}
-    <section aria-label="Ringkasan stok produk" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <section aria-label="Ringkasan stok produk" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
         {{-- Card 1: Total Produk Aktif --}}
         <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
@@ -59,7 +59,7 @@
         </div>
 
         {{-- Card 3: Mendekati Expired (<= 30 Hari) --}}
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <div class="col-span-2 md:col-span-1 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[12px] font-semibold text-[#475569]">Mendekati Expired (&le; 30 Hari)</span>
                 <span class="w-10 h-10 rounded-[12px] bg-[#FFE4E6] flex items-center justify-center shrink-0">
@@ -228,8 +228,9 @@
                                         </a>
                                         <button type="button"
                                                 data-delete-url="{{ route('products.destroy', $prod) }}"
+                                                data-delete-title="Hapus Produk?"
                                                 data-delete-name="{{ $prod->nama_produk }}"
-                                                data-delete-sku="{{ $prod->kode_sku }}"
+                                                data-delete-meta="SKU: {{ $prod->kode_sku }}"
                                                 title="Hapus Produk"
                                                 aria-label="Hapus {{ $prod->nama_produk }}"
                                                 class="w-8 h-8 rounded-[8px] flex items-center justify-center text-[#475569] hover:text-[#BA1A1A] hover:bg-[#FFDAD6]/50 transition-colors">
@@ -268,6 +269,6 @@
     </section>
 
     @if (auth()->user()->isPemilik())
-        @include('products._delete-modal')
+        @include('partials.delete-modal')
     @endif
 @endsection

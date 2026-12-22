@@ -140,6 +140,7 @@ class ReportController extends Controller
         $metodeBayar = (string) $request->query('metode_bayar', '');
 
         $query = Transaction::with(['customer', 'details.product'])
+            ->where('status', '!=', 'dibatalkan')
             ->latest('tanggal')
             ->latest('id');
 

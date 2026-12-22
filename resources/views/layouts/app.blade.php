@@ -230,7 +230,7 @@
                 @if (session('success'))
                     <div data-dismissible
                          role="status"
-                         class="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-sm text-blue-900">
+                         class="flex items-center justify-between gap-3 rounded-xl bg-[#EFF6FF] px-4 py-2.5 text-sm text-[#1E3A8A]">
                         <div class="flex items-center gap-2">
                             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"></span>
                             <span class="font-medium">{{ session('success') }}</span>
@@ -246,7 +246,7 @@
                 @if (session('error'))
                     <div data-dismissible
                          role="alert"
-                         class="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-900">
+                         class="flex items-center justify-between gap-3 rounded-xl bg-[#FFE4E6] px-4 py-2.5 text-sm text-[#93000A]">
                         <div class="flex items-center gap-2">
                             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-600"></span>
                             <span class="font-medium">{{ session('error') }}</span>

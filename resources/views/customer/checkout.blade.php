@@ -34,13 +34,25 @@
                             Keranjang Belanja &amp; Checkout
                         </h1>
                         <p class="text-sm text-[#475569] max-w-2xl">
-                            Periksa pesanan, lengkapi data pengambilan atau pengiriman, lalu kirim format order langsung ke WhatsApp Frozen Shelly.
+                            Periksa pesanan, lengkapi data pengambilan atau pengiriman, lalu pilih metode pembayaran.
                         </p>
                     </div>
                 </div>
 
-                {{-- 2-Column Checkout Grid: Left (Daftar Pesanan + Data Pemesan) | Right (Ringkasan Pembayaran) --}}
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                @if ($errors->any())
+                    <div class="rounded-xl bg-[#FFDAD6] px-4 py-3 text-sm text-[#93000A]" role="alert">
+                        <ul class="list-disc pl-5 space-y-1">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                {{-- 2-Column Checkout Form Grid --}}
+                <form id="checkout-form" method="POST" action="{{ route('customer.order.store') }}" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                    @csrf
+                    <div id="checkout-items-hidden" class="hidden"></div>
 
                     {{-- Left Column: Cart Items + Customer & Delivery Form (Stacked Vertically) --}}
                     <div class="lg:col-span-7 flex flex-col gap-8">
@@ -136,7 +148,7 @@
                                 </div>
 
                                 {{-- Alamat Pengiriman (Conditional for GoSend) --}}
-                                <div id="checkout-address-wrap" class="hidden flex-col gap-4 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4">
+                                <div id="checkout-address-wrap" class="hidden flex-col gap-4 rounded-xl bg-[#EFF6FF] p-4">
                                     <div class="flex flex-col gap-2">
                                         <label for="checkout-address" class="text-sm font-semibold text-[#0F172A]">Alamat Lengkap Pengiriman <span class="text-[#BA1A1A]">*</span></label>
                                         <textarea id="checkout-address"
@@ -196,43 +208,68 @@
                                     </div>
                                 </div>
 
-                                {{-- Live WhatsApp Message Preview --}}
+                                {{-- Metode Pembayaran --}}
                                 <div class="flex flex-col gap-2.5">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-sm font-semibold text-[#0F172A]">Preview Format Pesan WhatsApp</span>
-                                        <span id="copy-wa-toast" class="hidden px-3 py-1 rounded-full bg-[#DBEAFE] text-[#1E3A8A] text-xs font-semibold">Format disalin!</span>
+                                    <span class="text-sm font-semibold text-[#0F172A]">Metode Pembayaran</span>
+                                    <div class="grid grid-cols-3 gap-2.5">
+                                        @foreach ([
+                                            ['val' => 'qris', 'label' => 'QRIS'],
+                                            ['val' => 'transfer', 'label' => 'Transfer'],
+                                            ['val' => 'tunai', 'label' => 'Di Toko'],
+                                        ] as $pay)
+                                            <label class="payment-option flex items-center justify-center text-center px-3 py-2.5 rounded-xl border border-[#CBD5E1] bg-white cursor-pointer text-xs sm:text-sm font-semibold text-[#0F172A] transition-colors">
+                                                <input type="radio" name="metode_bayar" value="{{ $pay['val'] }}" @checked(old('metode_bayar', 'qris') === $pay['val']) class="sr-only">
+                                                <span>{{ $pay['label'] }}</span>
+                                            </label>
+                                        @endforeach
                                     </div>
-                                    <pre id="wa-preview-box" class="p-4 sm:p-5 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] text-xs sm:text-sm text-[#0F172A] whitespace-pre-wrap font-sans leading-relaxed">Halo Frozen Shelly, saya mau pesan:</pre>
+
+                                    {{-- Info QRIS --}}
+                                    <div id="checkout-qris-info" class="rounded-xl bg-[#EFF6FF] p-3.5 text-xs text-[#1E3A8A]">
+                                        QR Code <strong>QRIS Shelly Frozen</strong> akan langsung tampil setelah klik <strong>Buat Pesanan Sekarang</strong> untuk Anda scan.
+                                    </div>
+
+                                    {{-- Pilih Bank Tujuan (Conditional Transfer) --}}
+                                    <div id="checkout-bank-wrap" class="hidden flex-col gap-2">
+                                        <span class="text-xs font-semibold text-[#475569]">Pilih Bank Tujuan Transfer</span>
+                                        <div class="grid grid-cols-1 gap-2">
+                                            @foreach (\App\Models\Transaction::BANK_ACCOUNTS as $code => $bank)
+                                                <label class="bank-option flex items-center justify-between gap-3 p-3 rounded-xl border border-[#CBD5E1] bg-white cursor-pointer transition-colors">
+                                                    <input type="radio" name="bank_tujuan" value="{{ $code }}" @checked(old('bank_tujuan', 'BCA') === $code) class="sr-only">
+                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold text-white shrink-0" style="background-color: {{ $bank['color'] }}">{{ $code }}</span>
+                                                        <div class="min-w-0">
+                                                            <span class="block text-xs font-bold text-[#0F172A]">{{ $bank['name'] }}</span>
+                                                            <span class="block text-[11px] text-[#64748B] tabular-nums">{{ $bank['rekening'] }} · a.n. {{ $bank['holder'] }}</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="bank-check text-xs font-bold text-[#2563EB] hidden">Dipilih</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    {{-- Info Tunai --}}
+                                    <div id="checkout-tunai-info" class="hidden rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] p-3.5 text-xs text-[#475569]">
+                                        Siapkan uang pas atau bayar langsung di kasir saat mengambil pesanan di toko.
+                                    </div>
                                 </div>
 
-                                {{-- Primary WhatsApp CTA + Copy Secondary CTA --}}
-                                <div class="flex flex-col gap-3 pt-1">
-                                    <button id="checkout-send-wa-btn"
-                                            type="button"
-                                            class="w-full min-h-[54px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-[#25D366] text-white hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] font-semibold text-sm transition-opacity shadow-sm disabled:opacity-45 disabled:cursor-not-allowed">
-                                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .38 0 .55.01.18.01.41-.07.65.5.24.58.82 2.01.89 2.16.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.45.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" />
-                                        </svg>
-                                        <span>Kirim Pesan WhatsApp</span>
+                                {{-- Primary Submit CTA --}}
+                                <div class="flex flex-col gap-2.5 pt-1">
+                                    <button id="checkout-submit-btn"
+                                            type="submit"
+                                            class="w-full min-h-[54px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] font-semibold text-sm transition-colors shadow-sm disabled:opacity-45 disabled:cursor-not-allowed">
+                                        <span>Buat Pesanan Sekarang</span>
                                     </button>
-
-                                    <button id="checkout-copy-btn"
-                                            type="button"
-                                            class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white text-[#0F172A] border border-[#CBD5E1] hover:bg-[#EFF6FF] font-semibold text-sm transition-colors">
-                                        <svg class="w-4 h-4 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
-                                        </svg>
-                                        <span>Salin Format Pesan</span>
-                                    </button>
+                                    <p class="text-xs text-[#475569] text-center">
+                                        Stok langsung diamankan selama 2 jam. Setelah ini Anda bisa scan QRIS / lihat rekening &amp; unggah bukti bayar.
+                                    </p>
                                 </div>
-
-                                <p class="text-xs sm:text-sm text-[#475569] text-center">
-                                    Pembayaran dilakukan via QRIS / Transfer Bank / Tunai saat konfirmasi admin di WhatsApp.
-                                </p>
                             </div>
                         </section>
                     </div>
-                </div>
+                </form>
             </div>
         </main>
 
@@ -396,6 +433,21 @@
                 });
             }
 
+            const submitBtn = $('checkout-submit-btn');
+            const hiddenBox = $('checkout-items-hidden');
+            if (hiddenBox) {
+                hiddenBox.innerHTML = '';
+                let idx = 0;
+                cart.forEach((qty, id) => {
+                    if (!products[id]) return;
+                    hiddenBox.insertAdjacentHTML(
+                        'beforeend',
+                        `<input type="hidden" name="items[${idx}][product_id]" value="${id}"><input type="hidden" name="items[${idx}][qty]" value="${qty}">`
+                    );
+                    idx++;
+                });
+            }
+
             $('header-cart-badge').textContent = String(totalPacks);
             $('checkout-item-count').textContent = `${cart.size} produk`;
             $('summary-qty-total').textContent = String(totalPacks);
@@ -404,9 +456,53 @@
             $('summary-shipping').textContent = getDeliveryMethod() === 'ambil' ? 'Ambil di Toko (Gratis)' : 'Sesuai Tarif GoSend';
             $('reseller-status-badge')?.classList.toggle('hidden', !isReseller);
 
-            if (waBtn) waBtn.disabled = totalPacks === 0;
+            if (submitBtn) submitBtn.disabled = totalPacks === 0;
+        }
 
-            $('wa-preview-box').textContent = buildWhatsAppMessage();
+        function syncPaymentOptions() {
+            const isGosend = getDeliveryMethod() === 'gosend';
+            const tunaiInput = document.querySelector('input[name="metode_bayar"][value="tunai"]');
+            if (tunaiInput) {
+                tunaiInput.disabled = isGosend;
+                if (isGosend && tunaiInput.checked) {
+                    const qrisInput = document.querySelector('input[name="metode_bayar"][value="qris"]');
+                    if (qrisInput) qrisInput.checked = true;
+                }
+            }
+
+            const selectedPay = document.querySelector('input[name="metode_bayar"]:checked')?.value || 'qris';
+            document.querySelectorAll('.payment-option').forEach((card) => {
+                const input = card.querySelector('input[type="radio"]');
+                const disabled = Boolean(input?.disabled);
+                const checked = Boolean(input?.checked);
+                card.classList.toggle('opacity-40', disabled);
+                card.classList.toggle('cursor-not-allowed', disabled);
+                card.classList.toggle('border-2', checked);
+                card.classList.toggle('border-[#2563EB]', checked);
+                card.classList.toggle('bg-[#EFF6FF]', checked);
+                card.classList.toggle('text-[#2563EB]', checked);
+                card.classList.toggle('border-[#CBD5E1]', !checked);
+                card.classList.toggle('bg-white', !checked);
+            });
+
+            $('checkout-qris-info')?.classList.toggle('hidden', selectedPay !== 'qris');
+            const bankWrap = $('checkout-bank-wrap');
+            if (bankWrap) {
+                bankWrap.classList.toggle('hidden', selectedPay !== 'transfer');
+                bankWrap.classList.toggle('flex', selectedPay === 'transfer');
+            }
+            $('checkout-tunai-info')?.classList.toggle('hidden', selectedPay !== 'tunai');
+
+            document.querySelectorAll('.bank-option').forEach((card) => {
+                const input = card.querySelector('input[type="radio"]');
+                const checked = Boolean(input?.checked);
+                card.classList.toggle('border-2', checked);
+                card.classList.toggle('border-[#2563EB]', checked);
+                card.classList.toggle('bg-[#EFF6FF]', checked);
+                card.classList.toggle('border-[#CBD5E1]', !checked);
+                card.classList.toggle('bg-white', !checked);
+                card.querySelector('.bank-check')?.classList.toggle('hidden', !checked);
+            });
         }
 
         function syncDeliveryOptions() {
@@ -427,6 +523,7 @@
                 addrWrap.classList.toggle('flex', isGosend);
             }
 
+            syncPaymentOptions();
             renderCheckout();
         }
 
@@ -454,11 +551,8 @@
         document.querySelectorAll('input[name="metode_pengiriman"]').forEach((radio) => {
             radio.addEventListener('change', syncDeliveryOptions);
         });
-
-        ['checkout-name', 'checkout-address', 'checkout-patokan', 'checkout-notes'].forEach((id) => {
-            $(id)?.addEventListener('input', () => {
-                $('wa-preview-box').textContent = buildWhatsAppMessage();
-            });
+        document.querySelectorAll('input[name="metode_bayar"], input[name="bank_tujuan"]').forEach((radio) => {
+            radio.addEventListener('change', syncPaymentOptions);
         });
 
         let waDebounce = null;
@@ -468,8 +562,6 @@
                 if (isReseller) {
                     isReseller = false;
                     renderCheckout();
-                } else {
-                    $('wa-preview-box').textContent = buildWhatsAppMessage();
                 }
                 return;
             }
@@ -483,26 +575,8 @@
         };
 
         $('checkout-phone')?.addEventListener('input', () => {
-            $('wa-preview-box').textContent = buildWhatsAppMessage();
             clearTimeout(waDebounce);
             waDebounce = setTimeout(checkResellerStatus, 350);
-        });
-
-        $('checkout-send-wa-btn')?.addEventListener('click', () => {
-            const msg = buildWhatsAppMessage();
-            window.open(`https://wa.me/${storeWaNumber}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-        });
-
-        $('checkout-copy-btn')?.addEventListener('click', async () => {
-            const msg = buildWhatsAppMessage();
-            try {
-                await navigator.clipboard.writeText(msg);
-            } catch (_) {}
-            const toast = $('copy-wa-toast');
-            if (toast) {
-                toast.classList.remove('hidden');
-                setTimeout(() => toast.classList.add('hidden'), 2000);
-            }
         });
 
         loadCart();
