@@ -229,10 +229,15 @@
             </div>
 
             {{-- Summary Bar --}}
-            <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] px-5 py-3.5 flex items-center justify-between gap-4">
-                <span class="text-[13px] font-semibold text-[#0F172A]">
-                    Total Periode Terpilih ({{ number_format($jumlahTransaksi, 0, ',', '.') }} Transaksi)
-                </span>
+            <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-col gap-0.5">
+                    <span class="text-[13px] font-semibold text-[#0F172A]">
+                        Total Periode Terpilih ({{ number_format($jumlahTransaksi, 0, ',', '.') }} Transaksi)
+                    </span>
+                    <span class="text-[12px] text-[#475569] tabular-nums">
+                        Termasuk PPN (11%): <strong class="text-[#0F172A]">Rp {{ number_format($totalPajak ?? 0, 0, ',', '.') }}</strong>
+                    </span>
+                </div>
                 <span class="text-[16px] font-bold text-[#2563EB] tabular-nums">
                     Rp {{ number_format($totalOmzet, 0, ',', '.') }}
                 </span>
@@ -284,19 +289,41 @@
 
         {{-- TAB 3: Kondisi Stok & Expired --}}
         <div data-report-panel="stok" class="{{ $activeReportTab === 'stok' ? '' : 'hidden' }} space-y-5">
-            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-                <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] p-4 flex items-center justify-between">
-                    <span class="text-[13px] font-semibold text-[#475569]">Stok Aman</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
+                <button type="button"
+                        data-stok-filter="aman"
+                        class="stok-filter-card rounded-[14px] bg-[#F7F8FC] hover:bg-[#ECFDF5] border border-[#E2E8F0] hover:border-[#6EE7B7] p-4 flex items-center justify-between text-left transition-colors cursor-pointer">
+                    <div>
+                        <span class="block text-[13px] font-semibold text-[#475569]">Stok Aman</span>
+                        <span class="block text-[11px] text-[#64748B] mt-0.5">Klik untuk filter</span>
+                    </div>
                     <span class="text-[16px] font-bold text-[#059669] tabular-nums">{{ $rekapStok['aman'] }} SKU</span>
-                </div>
-                <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] p-4 flex items-center justify-between">
-                    <span class="text-[13px] font-semibold text-[#475569]">Stok Menipis / Habis</span>
+                </button>
+                <button type="button"
+                        data-stok-filter="menipis"
+                        class="stok-filter-card rounded-[14px] bg-[#F7F8FC] hover:bg-[#FFFBEB] border border-[#E2E8F0] hover:border-[#FCD34D] p-4 flex items-center justify-between text-left transition-colors cursor-pointer">
+                    <div>
+                        <span class="block text-[13px] font-semibold text-[#475569]">Stok Menipis / Habis</span>
+                        <span class="block text-[11px] text-[#64748B] mt-0.5">Klik untuk filter</span>
+                    </div>
                     <span class="text-[16px] font-bold text-[#D97706] tabular-nums">{{ $rekapStok['menipis'] + $rekapStok['habis'] }} SKU</span>
-                </div>
-                <div class="rounded-[14px] bg-[#F7F8FC] border border-[#E2E8F0] p-4 flex items-center justify-between">
-                    <span class="text-[13px] font-semibold text-[#475569]">Expired / Segera (&le; 7 Hari)</span>
+                </button>
+                <button type="button"
+                        data-stok-filter="expired"
+                        class="stok-filter-card rounded-[14px] bg-[#F7F8FC] hover:bg-[#FFF1F2] border border-[#E2E8F0] hover:border-[#FDA4AF] p-4 flex items-center justify-between text-left transition-colors cursor-pointer">
+                    <div>
+                        <span class="block text-[13px] font-semibold text-[#475569]">Expired / Segera (&le; 7 Hari)</span>
+                        <span class="block text-[11px] text-[#64748B] mt-0.5">Klik untuk filter</span>
+                    </div>
                     <span class="text-[16px] font-bold text-[#E11D48] tabular-nums">{{ $rekapExpired['expired'] + $rekapExpired['segera_expired'] }} SKU</span>
-                </div>
+                </button>
+            </div>
+
+            <div id="stok-filter-banner" class="hidden flex-wrap items-center justify-between gap-2 rounded-xl bg-[#EFF6FF] px-4 py-2.5 text-[13px] font-medium text-[#1E3A8A]">
+                <span id="stok-filter-banner-text"></span>
+                <button type="button" id="reset-stok-filter-btn" class="font-bold text-[#2563EB] underline">
+                    Tampilkan Semua
+                </button>
             </div>
 
             <div class="overflow-x-auto">
@@ -309,11 +336,24 @@
                             <th scope="col" class="pb-3.5 pl-3 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Tanggal Expired</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#F1F5F9]">
+                    <tbody id="report-stok-tbody" class="divide-y divide-[#F1F5F9]">
+                        @php
+                            $expLimit7 = now()->copy()->addDays(7)->endOfDay();
+                        @endphp
                         @forelse ($products as $prod)
-                            <tr class="hover:bg-[#F7F8FC]/70 transition-colors">
+                            @php
+                                $isLowStock = $prod->stok_saat_ini <= $prod->stok_minimum;
+                                $isExpSoon = $prod->tanggal_expired !== null && $prod->tanggal_expired->lte($expLimit7);
+                            @endphp
+                            <tr data-stok-row
+                                data-is-aman="{{ $isLowStock ? '0' : '1' }}"
+                                data-is-menipis="{{ $isLowStock ? '1' : '0' }}"
+                                data-is-expired="{{ $isExpSoon ? '1' : '0' }}"
+                                class="hover:bg-[#F7F8FC]/70 transition-colors">
                                 <td class="py-3.5 pr-3">
-                                    <span class="block text-[14px] font-semibold text-[#0F172A]">{{ $prod->nama_produk }}</span>
+                                    <a href="{{ route('products.show', $prod) }}" class="block text-[14px] font-semibold text-[#0F172A] hover:text-[#2563EB] transition-colors">
+                                        {{ $prod->nama_produk }}
+                                    </a>
                                     <span class="font-mono text-[12px] text-[#64748B]">{{ $prod->kode_sku }}</span>
                                 </td>
                                 <td class="py-3.5 px-3">
@@ -321,10 +361,10 @@
                                         {{ $prod->lokasi_penyimpanan }}
                                     </span>
                                 </td>
-                                <td class="py-3.5 px-3 text-right text-[13px] font-semibold tabular-nums {{ $prod->stok_saat_ini <= $prod->stok_minimum ? 'text-[#D97706]' : 'text-[#0F172A]' }}">
+                                <td class="py-3.5 px-3 text-right text-[13px] font-semibold tabular-nums {{ $isLowStock ? 'text-[#D97706]' : 'text-[#0F172A]' }}">
                                     {{ $prod->stok_saat_ini }} / {{ $prod->stok_minimum }} pack
                                 </td>
-                                <td class="py-3.5 pl-3 text-[13px] text-[#475569] tabular-nums">
+                                <td class="py-3.5 pl-3 text-[13px] tabular-nums {{ $isExpSoon ? 'font-semibold text-[#E11D48]' : 'text-[#475569]' }}">
                                     {{ optional($prod->tanggal_expired)->translatedFormat('d M Y') ?? '-' }}
                                 </td>
                             </tr>
@@ -335,6 +375,11 @@
                                 </td>
                             </tr>
                         @endforelse
+                        <tr id="report-stok-empty-filter" class="hidden">
+                            <td colspan="4" class="py-10 text-center text-[13px] text-[#64748B]">
+                                Tidak ada produk pada kategori status ini.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -361,6 +406,64 @@
                     });
                 });
             });
+
+            // Filter interaktif untuk 3 kartu Kondisi Stok & Expired
+            const filterCards = document.querySelectorAll('.stok-filter-card');
+            const stokRows = document.querySelectorAll('[data-stok-row]');
+            const emptyFilterRow = document.getElementById('report-stok-empty-filter');
+            const banner = document.getElementById('stok-filter-banner');
+            const bannerText = document.getElementById('stok-filter-banner-text');
+            const resetBtn = document.getElementById('reset-stok-filter-btn');
+            let activeStokFilter = null;
+
+            const labels = {
+                aman: 'Menampilkan produk dengan status Stok Aman',
+                menipis: 'Menampilkan produk dengan status Stok Menipis / Habis',
+                expired: 'Menampilkan produk dengan status Expired / Segera (≤ 7 Hari)',
+            };
+
+            const applyStokFilter = (filterKey) => {
+                activeStokFilter = activeStokFilter === filterKey ? null : filterKey;
+
+                filterCards.forEach((card) => {
+                    const key = card.getAttribute('data-stok-filter');
+                    const isActive = key === activeStokFilter;
+                    card.classList.toggle('ring-2', isActive);
+                    card.classList.toggle('ring-[#2563EB]', isActive);
+                    card.classList.toggle('bg-[#EFF6FF]', isActive);
+                    card.classList.toggle('bg-[#F7F8FC]', !isActive);
+                });
+
+                let visibleCount = 0;
+                stokRows.forEach((row) => {
+                    let show = true;
+                    if (activeStokFilter === 'aman') show = row.getAttribute('data-is-aman') === '1';
+                    if (activeStokFilter === 'menipis') show = row.getAttribute('data-is-menipis') === '1';
+                    if (activeStokFilter === 'expired') show = row.getAttribute('data-is-expired') === '1';
+                    row.classList.toggle('hidden', !show);
+                    if (show) visibleCount++;
+                });
+
+                if (emptyFilterRow) {
+                    emptyFilterRow.classList.toggle('hidden', !(activeStokFilter && visibleCount === 0));
+                }
+
+                if (banner && bannerText) {
+                    if (activeStokFilter) {
+                        bannerText.textContent = `${labels[activeStokFilter]} (${visibleCount} SKU)`;
+                        banner.classList.remove('hidden');
+                        banner.classList.add('flex');
+                    } else {
+                        banner.classList.add('hidden');
+                        banner.classList.remove('flex');
+                    }
+                }
+            };
+
+            filterCards.forEach((card) => {
+                card.addEventListener('click', () => applyStokFilter(card.getAttribute('data-stok-filter')));
+            });
+            resetBtn?.addEventListener('click', () => applyStokFilter(null));
         });
     </script>
 @endsection

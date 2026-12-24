@@ -94,7 +94,8 @@ class CustomerOrderTest extends TestCase
         $this->assertSame('menunggu', $transaction->status);
         $this->assertNotNull($transaction->pickup_code);
         $this->assertStringStartsWith('PK-', $transaction->pickup_code);
-        $this->assertSame(50000, (int) $transaction->total_harga);
+        $this->assertSame(5500, (int) $transaction->pajak); // 11% * 50000
+        $this->assertSame(55500, (int) $transaction->total_harga);
         $this->assertSame(0, (int) $transaction->uang_dibayar);
         $this->assertSame(13, $product->fresh()->stok_saat_ini);
 
@@ -122,7 +123,7 @@ class CustomerOrderTest extends TestCase
         $fresh = $transaction->fresh();
         $this->assertSame('selesai', $fresh->status);
         $this->assertSame($staf->id, $fresh->user_id);
-        $this->assertSame(50000, (int) $fresh->uang_dibayar);
+        $this->assertSame(55500, (int) $fresh->uang_dibayar);
 
         // Verifikasi ulang kode yang sudah selesai harus ditolak
         $this->actingAs($staf)
@@ -163,7 +164,8 @@ class CustomerOrderTest extends TestCase
 
         $transaction = Transaction::firstOrFail();
         $this->assertSame('reseller', $transaction->tipe_harga);
-        $this->assertSame(66000, (int) $transaction->total_harga); // 3 * 22000
+        $this->assertSame(7260, (int) $transaction->pajak); // 11% * 66000
+        $this->assertSame(73260, (int) $transaction->total_harga); // 66000 + 7260
     }
 
     public function test_gosend_self_order_requires_address_and_disallows_pay_at_store(): void
@@ -218,7 +220,67 @@ class CustomerOrderTest extends TestCase
         $this->assertSame($staf->id, $fresh->user_id);
         $this->assertSame('GoSend - Pak Anton (B 4321 XYZ)', $fresh->courier_info);
         $this->assertSame(12000, (int) $fresh->ongkir);
-        $this->assertSame(62000, (int) $fresh->total_harga); // 50000 + 12000
+        $this->assertSame(67500, (int) $fresh->total_harga); // 50000 + 5500 (PPN 11%) + 12000
+    }
+
+    public function test_gosend_rejects_distance_over_10_km_and_accepts_within_range(): void
+    {
+        $product = $this->seedProduct(10);
+
+        // Titik di Bekasi (~25 km dari Kemang Selatan) wajib ditolak
+        $this->from(route('customer.order.checkout'))
+            ->post(route('customer.order.store'), [
+                'nama_pemesan' => 'Pembeli Jauh',
+                'nomor_wa' => '081234567890',
+                'metode_pengiriman' => 'gosend',
+                'alamat_pengiriman' => 'Bekasi Timur',
+                'patokan' => 'Dekat terminal',
+                'latitude' => -6.2474,
+                'longitude' => 107.0125,
+                'metode_bayar' => 'qris',
+                'items' => [['product_id' => $product->id, 'qty' => 1]],
+            ])
+            ->assertSessionHasErrors('alamat_pengiriman');
+
+        // Titik di Kemang / Cilandak (~2 km dari toko) diterima dan menyimpan jarak_km
+        $this->post(route('customer.order.store'), [
+            'nama_pemesan' => 'Pembeli Dekat',
+            'nomor_wa' => '081234567891',
+            'metode_pengiriman' => 'gosend',
+            'alamat_pengiriman' => 'Jl. Kemang Timur No. 5',
+            'patokan' => 'Depan minimarket',
+            'latitude' => -6.2750,
+            'longitude' => 106.8200,
+            'metode_bayar' => 'qris',
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+        ])->assertRedirect();
+
+        $trx = Transaction::firstOrFail();
+        $this->assertNotNull($trx->jarak_km);
+        $this->assertLessThanOrEqual(10.0, (float) $trx->jarak_km);
+        $this->assertSame(0, (int) $trx->ongkir);
+        $this->assertSame(25000 + 2750, (int) $trx->total_harga);
+    }
+
+    public function test_soft_deleted_product_remains_visible_in_transaction_receipt(): void
+    {
+        $product = $this->seedProduct(10);
+
+        $this->post(route('customer.order.store'), [
+            'nama_pemesan' => 'Ibu Rina',
+            'nomor_wa' => '081277788899',
+            'metode_pengiriman' => 'ambil',
+            'metode_bayar' => 'tunai',
+            'items' => [['product_id' => $product->id, 'qty' => 1]],
+        ])->assertRedirect();
+
+        $trx = Transaction::firstOrFail();
+        $product->delete(); // Soft delete
+
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->get(route('customer.order.receipt', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertSee($product->nama_produk);
     }
 
     public function test_self_order_rejects_quantity_exceeding_stock(): void
@@ -335,5 +397,66 @@ class CustomerOrderTest extends TestCase
             ->assertOk()
             ->assertSee('Tunjukkan Kode atau QR Ini ke Kasir')
             ->assertSee($trx->pickup_code);
+    }
+
+    public function test_midtrans_sandbox_token_sync_and_webhook_auto_confirm_order(): void
+    {
+        config([
+            'services.midtrans.server_key' => 'SB-Mid-server-TESTKEY',
+            'services.midtrans.client_key' => 'SB-Mid-client-TESTKEY',
+            'services.midtrans.is_production' => false,
+        ]);
+
+        $product = $this->seedProduct(10);
+
+        $this->post(route('customer.order.store'), [
+            'nama_pemesan' => 'Ibu Nadia',
+            'nomor_wa' => '081299001122',
+            'metode_pengiriman' => 'ambil',
+            'metode_bayar' => 'qris',
+            'items' => [['product_id' => $product->id, 'qty' => 2]],
+        ])->assertRedirect();
+
+        $trx = Transaction::firstOrFail();
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => \Illuminate\Support\Facades\Http::response([
+                'token' => 'snap-token-demo-123',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-demo-123',
+            ], 201),
+            'https://api.sandbox.midtrans.com/v2/*' => \Illuminate\Support\Facades\Http::response([
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        // 1. Generate Snap Token
+        $this->postJson(route('customer.order.midtrans_token', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertJson(['snap_token' => 'snap-token-demo-123']);
+
+        $this->assertSame('snap-token-demo-123', $trx->fresh()->snap_token);
+
+        // 2. Sync Status -> otomatis pindah ke siap_diambil_dikirim & QR Pick-Up tampil
+        $this->postJson(route('customer.order.midtrans_sync', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertJson(['paid' => true, 'status' => 'settlement']);
+
+        $fresh = $trx->fresh();
+        $this->assertSame('siap_diambil_dikirim', $fresh->status);
+        $this->assertSame('settlement', $fresh->midtrans_status);
+
+        $this->get(route('customer.order.receipt', ['nomor_transaksi' => $trx->nomor_transaksi]))
+            ->assertOk()
+            ->assertSee('Tunjukkan Kode atau QR Ini ke Kasir');
+
+        // 3. Webhook signature invalid harus ditolak 403
+        $this->postJson(route('midtrans.webhook'), [
+            'order_id' => $trx->nomor_transaksi,
+            'status_code' => '200',
+            'gross_amount' => (string) $trx->total_harga,
+            'signature_key' => 'invalid-sig',
+            'transaction_status' => 'settlement',
+        ])->assertForbidden();
     }
 }

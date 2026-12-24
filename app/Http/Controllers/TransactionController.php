@@ -65,7 +65,7 @@ class TransactionController extends Controller
     public function create()
     {
         $products = Product::where('stok_saat_ini', '>', 0)->orderBy('nama_produk')->get();
-        $customers = Customer::orderBy('nama_pelanggan')->get();
+        $customers = Customer::where('tipe_pelanggan', 'reseller')->orderBy('nama_pelanggan')->get();
 
         // Data ringkas untuk JavaScript (hitung subtotal langsung di form).
         $productMap = $products->mapWithKeys(fn ($p) => [$p->id => [

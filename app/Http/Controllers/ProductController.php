@@ -16,7 +16,10 @@ class ProductController extends Controller
         $lokasi = (string) $request->query('lokasi', '');
         $categoryId = $request->query('category_id');
         $kisaranHarga = (string) $request->query('harga', '');
-        $sort = (string) $request->query('sort', 'nama_asc');
+        $statusStok = (string) $request->query('status_stok', '');
+        $statusExpired = (string) $request->query('status_expired', '');
+        $defaultSort = $statusExpired === 'dekat_30' ? 'expired_asc' : ($statusStok === 'menipis' ? 'stok_asc' : 'nama_asc');
+        $sort = (string) $request->query('sort', $defaultSort);
 
         $query = Product::with('category');
 
@@ -34,6 +37,21 @@ class ProductController extends Controller
         if (! empty($categoryId)) {
             $query->where('category_id', $categoryId);
         }
+
+        match ($statusStok) {
+            'habis' => $query->where('stok_saat_ini', '<=', 0),
+            'menipis' => $query->whereColumn('stok_saat_ini', '<=', 'stok_minimum'),
+            'aman' => $query->whereColumn('stok_saat_ini', '>', 'stok_minimum'),
+            default => null,
+        };
+
+        match ($statusExpired) {
+            'expired' => $query->whereNotNull('tanggal_expired')->whereDate('tanggal_expired', '<', now()->toDateString()),
+            'dekat_30' => $query->whereNotNull('tanggal_expired')->whereDate('tanggal_expired', '<=', now()->addDays(30)->toDateString()),
+            'segera_expired' => $query->whereNotNull('tanggal_expired')->whereBetween('tanggal_expired', [now()->toDateString(), now()->addDays(7)->toDateString()]),
+            'aman' => $query->whereNotNull('tanggal_expired')->whereDate('tanggal_expired', '>', now()->addDays(30)->toDateString()),
+            default => null,
+        };
 
         match ($kisaranHarga) {
             'lt_20000' => $query->where('harga_normal', '<', 20000),
@@ -120,12 +138,9 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        if ($product->gambar && str_starts_with($product->gambar, 'products/')) {
-            Storage::disk('public')->delete($product->gambar);
-        }
-
+        // Soft delete: foto produk tetap dipertahankan agar histori transaksi & nota lama tetap utuh
         $product->delete();
 
-        return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus.');
+        return redirect()->route('products.index')->with('success', 'Produk berhasil dinonaktifkan (riwayat transaksi tetap terjaga).');
     }
 }

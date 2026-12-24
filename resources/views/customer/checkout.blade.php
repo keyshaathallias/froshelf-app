@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen overflow-x-hidden bg-[#F7F8FC] text-[#0F172A] font-sans antialiased selection:bg-[#DBEAFE] selection:text-[#2563EB]">
@@ -141,7 +143,7 @@
                                             <input type="radio" name="metode_pengiriman" value="gosend" @checked(old('metode_pengiriman') === 'gosend') class="mt-1 text-[#2563EB] focus:ring-[#2563EB]">
                                             <div class="flex flex-col gap-1">
                                                 <span class="text-base font-semibold text-[#0F172A]">Kirim GoSend / Kurir</span>
-                                                <span class="text-xs sm:text-sm text-[#475569]">Instant &amp; SameDay • Ongkir sesuai aplikasi</span>
+                                                <span class="text-xs sm:text-sm text-[#475569]">Maks. 10 km (jaga produk tetap beku) • Ongkir bayar ke driver</span>
                                             </div>
                                         </label>
                                     </div>
@@ -149,6 +151,24 @@
 
                                 {{-- Alamat Pengiriman (Conditional for GoSend) --}}
                                 <div id="checkout-address-wrap" class="hidden flex-col gap-4 rounded-xl bg-[#EFF6FF] p-4">
+                                    <input type="hidden" id="checkout-lat" name="latitude" value="{{ old('latitude') }}">
+                                    <input type="hidden" id="checkout-lng" name="longitude" value="{{ old('longitude') }}">
+
+                                    {{-- Pilih Titik Lokasi & Cek Jarak (Maks 10 km) --}}
+                                    <div class="flex flex-col gap-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="text-sm font-semibold text-[#0F172A]">Titik Lokasi Pengiriman (Maks. 10 km)</span>
+                                            <button type="button"
+                                                    id="use-gps-btn"
+                                                    class="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white transition-colors">
+                                                <span>Gunakan Lokasi Saya (GPS)</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-xs text-[#475569]">Klik pada peta atau geser pin untuk menentukan alamat kirim. Area lingkaran biru adalah jangkauan maksimal 10 km dari toko Kemang Selatan.</p>
+                                        <div id="delivery-map" class="h-56 w-full rounded-xl border border-[#CBD5E1] bg-white z-0"></div>
+                                        <div id="distance-status-box" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+                                    </div>
+
                                     <div class="flex flex-col gap-2">
                                         <label for="checkout-address" class="text-sm font-semibold text-[#0F172A]">Alamat Lengkap Pengiriman <span class="text-[#BA1A1A]">*</span></label>
                                         <textarea id="checkout-address"
@@ -197,6 +217,10 @@
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[#475569]">Subtotal Produk (<span id="summary-qty-total" class="tabular-nums">0</span> pack)</span>
                                         <span id="summary-subtotal" class="font-semibold text-[#0F172A] tabular-nums">Rp 0</span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[#475569]">PPN (11%)</span>
+                                        <span id="summary-tax" class="font-semibold text-[#0F172A] tabular-nums">Rp 0</span>
                                     </div>
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[#475569]">Pengambilan / Kurir</span>
@@ -260,10 +284,10 @@
                                     <button id="checkout-submit-btn"
                                             type="submit"
                                             class="w-full min-h-[54px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] font-semibold text-sm transition-colors shadow-sm disabled:opacity-45 disabled:cursor-not-allowed">
-                                        <span>Buat Pesanan Sekarang</span>
+                                        <span id="checkout-submit-label">Bayar Sekarang</span>
                                     </button>
                                     <p class="text-xs text-[#475569] text-center">
-                                        Stok langsung diamankan selama 2 jam. Setelah ini Anda bisa scan QRIS / lihat rekening &amp; unggah bukti bayar.
+                                        Stok langsung diamankan selama 2 jam. Untuk QRIS / Transfer Bank, jendela pembayaran Midtrans akan langsung terbuka otomatis.
                                     </p>
                                 </div>
                             </div>
@@ -281,6 +305,7 @@
     (() => {
         const products = @json($productMap);
         const checkResellerUrl = @json(route('customer.order.check_reseller'));
+        const estimateShippingUrl = @json(route('customer.order.estimate_shipping'));
         const catalogUrl = @json(route('customer.order')) + '#katalog';
         const storeWaNumber = '6281288904410';
         const CART_STORAGE_KEY = 'froshelf_cart';
@@ -448,15 +473,35 @@
                 });
             }
 
+            const isGosend = getDeliveryMethod() === 'gosend';
+            const hasCoords = window.__froshelfDistanceKm !== null;
+            const outOfRange = isGosend && hasCoords && window.__froshelfDistanceKm > MAX_KM;
+            const missingPin = isGosend && !hasCoords;
+
+            const taxAmount = Math.round(grandTotal * 0.11);
+            const finalTotal = grandTotal + taxAmount;
+
             $('header-cart-badge').textContent = String(totalPacks);
             $('checkout-item-count').textContent = `${cart.size} produk`;
             $('summary-qty-total').textContent = String(totalPacks);
             $('summary-subtotal').textContent = rp(grandTotal);
-            $('summary-grand-total').textContent = rp(grandTotal);
-            $('summary-shipping').textContent = getDeliveryMethod() === 'ambil' ? 'Ambil di Toko (Gratis)' : 'Sesuai Tarif GoSend';
+            if ($('summary-tax')) $('summary-tax').textContent = rp(taxAmount);
+            $('summary-grand-total').textContent = rp(finalTotal);
+            if (!isGosend) {
+                $('summary-shipping').textContent = 'Ambil di Toko (Gratis)';
+            } else if (missingPin) {
+                $('summary-shipping').textContent = 'Pilih titik di peta dulu';
+            } else if (outOfRange) {
+                $('summary-shipping').textContent = 'Di luar jangkauan (> 10 km)';
+            } else if (window.__froshelfShippingEst) {
+                const est = window.__froshelfShippingEst;
+                $('summary-shipping').textContent = `Est. ${rp(est.min_fee)}–${rp(est.max_fee)} (ke driver)`;
+            } else {
+                $('summary-shipping').textContent = `Menghitung estimasi (${window.__froshelfDistanceKm.toFixed(1)} km)...`;
+            }
             $('reseller-status-badge')?.classList.toggle('hidden', !isReseller);
 
-            if (submitBtn) submitBtn.disabled = totalPacks === 0;
+            if (submitBtn) submitBtn.disabled = totalPacks === 0 || outOfRange || missingPin;
         }
 
         function syncPaymentOptions() {
@@ -493,6 +538,11 @@
             }
             $('checkout-tunai-info')?.classList.toggle('hidden', selectedPay !== 'tunai');
 
+            const submitLabel = $('checkout-submit-label');
+            if (submitLabel) {
+                submitLabel.textContent = selectedPay === 'tunai' ? 'Buat Pesanan Sekarang' : 'Bayar Sekarang';
+            }
+
             document.querySelectorAll('.bank-option').forEach((card) => {
                 const input = card.querySelector('input[type="radio"]');
                 const checked = Boolean(input?.checked);
@@ -504,6 +554,188 @@
                 card.querySelector('.bank-check')?.classList.toggle('hidden', !checked);
             });
         }
+
+        const STORE_LAT = {{ \App\Models\Transaction::STORE_LAT }};
+        const STORE_LNG = {{ \App\Models\Transaction::STORE_LNG }};
+        const MAX_KM = {{ \App\Models\Transaction::MAX_DELIVERY_KM }};
+        const DELIVERY_RATE_PER_KM = {{ \App\Models\Transaction::DELIVERY_RATE_PER_KM }};
+        const MIN_DELIVERY_FEE = {{ \App\Models\Transaction::MIN_DELIVERY_FEE }};
+        window.__froshelfDistanceKm = null;
+
+        let deliveryMap = null;
+        let customerMarker = null;
+
+        function haversineKm(lat1, lng1, lat2, lng2) {
+            const toRad = (deg) => (deg * Math.PI) / 180;
+            const R = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 100) / 100;
+        }
+
+        let reverseGeocodeToken = 0;
+        let estimateToken = 0;
+        window.__froshelfShippingEst = null;
+
+        function fetchShippingEstimate(lat, lng) {
+            const box = $('distance-status-box');
+            const myEstToken = ++estimateToken;
+            window.__froshelfShippingEst = null;
+            renderCheckout();
+
+            fetch(`${estimateShippingUrl}?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, {
+                headers: { 'Accept': 'application/json' },
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (myEstToken !== estimateToken || !data) return;
+                    window.__froshelfShippingEst = data;
+                    if (box && data.within_range) {
+                        const weatherTag = data.weather_surge_pct > 0
+                            ? `${data.weather_label} (+${data.weather_surge_pct}%)`
+                            : data.weather_label;
+                        const timeTag = data.time_surge_pct > 0
+                            ? `${data.time_label} (+${data.time_surge_pct}%)`
+                            : data.time_label;
+
+                        box.classList.remove('hidden', 'bg-[#FFE4E6]', 'text-[#93000A]');
+                        box.classList.add('bg-[#DCFCE7]', 'text-[#047857]');
+                        box.innerHTML = `
+                            <div class="space-y-1">
+                                <p class="font-bold">Perkiraan Ongkir GoSend: ${rp(data.min_fee)} – ${rp(data.max_fee)} <span class="font-normal">(bayar langsung ke driver)</span></p>
+                                <p class="text-[11px] opacity-90">Rute jalan: ${Number(data.road_km).toFixed(1)} km (~${data.duration_min} mnt) · Cuaca: ${weatherTag} · Kondisi: ${timeTag}</p>
+                            </div>
+                        `;
+                    }
+                    renderCheckout();
+                })
+                .catch(() => {});
+        }
+
+        function reverseGeocodeAddress(lat, lng) {
+            const addrInput = $('checkout-address');
+            if (!addrInput) return;
+
+            const myToken = ++reverseGeocodeToken;
+            addrInput.placeholder = 'Mendeteksi alamat dari titik peta...';
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=id`)
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (myToken !== reverseGeocodeToken || !data) return;
+                    if (data.display_name) {
+                        addrInput.value = data.display_name;
+                    }
+                })
+                .catch(() => {})
+                .finally(() => {
+                    if (myToken === reverseGeocodeToken) {
+                        addrInput.placeholder = 'Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan...';
+                    }
+                });
+        }
+
+        function setCustomerCoords(lat, lng, autoFillAddress = true) {
+            if ($('checkout-lat')) $('checkout-lat').value = lat.toFixed(6);
+            if ($('checkout-lng')) $('checkout-lng').value = lng.toFixed(6);
+
+            const km = haversineKm(STORE_LAT, STORE_LNG, lat, lng);
+            window.__froshelfDistanceKm = km;
+
+            const box = $('distance-status-box');
+            if (box) {
+                box.classList.remove('hidden', 'bg-[#DCFCE7]', 'text-[#047857]', 'bg-[#FFE4E6]', 'text-[#93000A]');
+                if (km <= MAX_KM) {
+                    box.classList.add('bg-[#DCFCE7]', 'text-[#047857]');
+                    box.textContent = `Jarak dari toko: ${km.toFixed(2)} km — Menghitung perkiraan ongkir GoSend berdasarkan rute jalan, cuaca & jam sibuk...`;
+                    fetchShippingEstimate(lat, lng);
+                } else {
+                    window.__froshelfShippingEst = null;
+                    box.classList.add('bg-[#FFE4E6]', 'text-[#93000A]');
+                    box.textContent = `Jarak dari toko: ${km.toFixed(2)} km — Melebihi batas maksimal ${MAX_KM} km! Silakan pilih lokasi lebih dekat atau gunakan Ambil di Toko.`;
+                }
+            }
+
+            if (autoFillAddress) {
+                reverseGeocodeAddress(lat, lng);
+            }
+
+            if (deliveryMap && window.L) {
+                if (!customerMarker) {
+                    customerMarker = window.L.marker([lat, lng], { draggable: true }).addTo(deliveryMap);
+                    customerMarker.on('dragend', () => {
+                        const pos = customerMarker.getLatLng();
+                        setCustomerCoords(pos.lat, pos.lng);
+                    });
+                } else {
+                    customerMarker.setLatLng([lat, lng]);
+                }
+                deliveryMap.panTo([lat, lng]);
+            }
+
+            renderCheckout();
+        }
+
+        function initDeliveryMap() {
+            if (!window.L || !$('delivery-map')) return;
+            if (!deliveryMap) {
+                deliveryMap = window.L.map('delivery-map').setView([STORE_LAT, STORE_LNG], 12);
+                window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap',
+                }).addTo(deliveryMap);
+
+                window.L.circle([STORE_LAT, STORE_LNG], {
+                    radius: MAX_KM * 1000,
+                    color: '#2563EB',
+                    fillColor: '#3B82F6',
+                    fillOpacity: 0.08,
+                    dashArray: '6 6',
+                    weight: 2,
+                }).addTo(deliveryMap);
+
+                window.L.circleMarker([STORE_LAT, STORE_LNG], {
+                    radius: 7,
+                    color: '#1D4ED8',
+                    fillColor: '#2563EB',
+                    fillOpacity: 1,
+                }).addTo(deliveryMap).bindPopup('Toko Frozen Shelly (Kemang Selatan)');
+
+                deliveryMap.on('click', (e) => {
+                    setCustomerCoords(e.latlng.lat, e.latlng.lng);
+                });
+
+                const initLat = parseFloat($('checkout-lat')?.value || '');
+                const initLng = parseFloat($('checkout-lng')?.value || '');
+                if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
+                    setCustomerCoords(initLat, initLng, !($('checkout-address')?.value || '').trim());
+                }
+            }
+            setTimeout(() => deliveryMap?.invalidateSize(), 150);
+        }
+
+        $('use-gps-btn')?.addEventListener('click', () => {
+            const box = $('distance-status-box');
+            if (!navigator.geolocation) {
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.classList.add('bg-[#FFE4E6]', 'text-[#93000A]');
+                    box.textContent = 'Browser tidak mendukung GPS. Klik langsung titik lokasi Anda pada peta.';
+                }
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => setCustomerCoords(pos.coords.latitude, pos.coords.longitude),
+                () => {
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.classList.add('bg-[#FFE4E6]', 'text-[#93000A]');
+                        box.textContent = 'Izin lokasi ditolak. Klik langsung titik alamat Anda pada peta di atas.';
+                    }
+                }
+            );
+        });
 
         function syncDeliveryOptions() {
             const isGosend = getDeliveryMethod() === 'gosend';
@@ -521,6 +753,10 @@
             if (addrWrap) {
                 addrWrap.classList.toggle('hidden', !isGosend);
                 addrWrap.classList.toggle('flex', isGosend);
+            }
+
+            if (isGosend) {
+                initDeliveryMap();
             }
 
             syncPaymentOptions();

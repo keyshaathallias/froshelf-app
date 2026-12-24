@@ -207,6 +207,10 @@
                     <dt id="subtotal-label">Subtotal Produk (0 item)</dt>
                     <dd id="subtotal-text" class="font-semibold text-[#0F172A] tabular-nums">Rp 0</dd>
                 </div>
+                <div class="flex items-center justify-between text-[#475569]">
+                    <dt>PPN (11%)</dt>
+                    <dd id="pajak-text" class="font-semibold text-[#0F172A] tabular-nums">Rp 0</dd>
+                </div>
                 <div id="summary-ongkir-row" class="hidden flex items-center justify-between text-[#475569]">
                     <dt>Ongkir</dt>
                     <dd id="ongkir-text" class="font-semibold text-[#0F172A] tabular-nums">Rp 0</dd>
@@ -374,10 +378,12 @@
                 subtotal += unitPrice(row.product_id) * qty;
             });
 
-            const total = subtotal;
+            const pajak = Math.round(subtotal * 0.11);
+            const total = subtotal + pajak;
             $('cart-count-badge').textContent = `${items.length} produk · ${totalQty} item`;
             $('subtotal-label').textContent = `Subtotal Produk (${totalQty} item)`;
             $('subtotal-text').textContent = rp(subtotal);
+            if ($('pajak-text')) $('pajak-text').textContent = rp(pajak);
             $('summary-ongkir-row')?.classList.add('hidden');
             $('total-text').textContent = rp(total);
 

@@ -52,8 +52,9 @@ class TransactionIntegrationTest extends TestCase
         $this->assertNotNull($transaction);
         $response->assertRedirect(route('transactions.show', $transaction));
 
-        $this->assertSame(50000, (int) $transaction->total_harga);
-        $this->assertSame(10000, (int) $transaction->kembalian);
+        $this->assertSame(5500, (int) $transaction->pajak);
+        $this->assertSame(55500, (int) $transaction->total_harga);
+        $this->assertSame(4500, (int) $transaction->kembalian);
         $this->assertSame('selesai', $transaction->status);
         $this->assertSame(18, $product->fresh()->stok_saat_ini);
     }
@@ -78,15 +79,16 @@ class TransactionIntegrationTest extends TestCase
         ])->assertRedirect();
 
         $transaction = Transaction::firstOrFail();
-        $this->assertSame(81000, (int) $transaction->total_harga); // 3 * 22000 + 15000
+        $this->assertSame(7260, (int) $transaction->pajak); // 11% * 66000
+        $this->assertSame(88260, (int) $transaction->total_harga); // 3 * 22000 + 7260 + 15000
         $this->assertSame('menunggu', $transaction->status);
         $this->assertSame(12, $product->fresh()->stok_saat_ini);
 
-        // Dashboard Pemilik harus tampil normal dengan omzet Rp 81.000 & 1 pesanan aktif
+        // Dashboard Pemilik harus tampil normal dengan omzet Rp 88.260 & 1 pesanan aktif
         $this->actingAs($pemilik)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Rp 81.000')
+            ->assertSee('Rp 88.260')
             ->assertSee('0 Toko · 1 WA · 0 Web');
 
         // Majukan status: menunggu -> siap_diambil_dikirim -> selesai

@@ -22,37 +22,66 @@
     @endphp
 
     {{-- 1. Greeting & Action Row --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex flex-col gap-1">
-            <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
-                Halo, {{ auth()->user()->name }}!
-            </h1>
-            <p class="text-[14px] leading-[20px] text-[#475569]">
-                Ringkasan penjualan toko &amp; WhatsApp serta kondisi stok freezer · {{ $rangeLabel }}.
-            </p>
+    <div class="flex flex-col gap-4">
+        {{-- Top Row: Greeting + Single Primary CTA --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col gap-1 min-w-0">
+                <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
+                    Halo, {{ auth()->user()->name }}!
+                </h1>
+                <p class="text-[14px] leading-[20px] text-[#475569]">
+                    Ringkasan penjualan toko &amp; Katalog Online serta kondisi stok freezer · <span class="font-semibold text-[#0F172A]">{{ $rangeLabel }}</span>.
+                </p>
+            </div>
+
+            <a href="{{ route('transactions.create') }}"
+               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[14px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)] shrink-0 whitespace-nowrap">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Catat Transaksi</span>
+            </a>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-            {{-- Soft White Pill Segmented Switcher --}}
-            <div role="group" aria-label="Filter periode" class="inline-flex items-center p-1 rounded-full bg-white border border-[#CBD5E1]">
+        {{-- Second Row: Dedicated Period & Date-Range Filter Bar --}}
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-[16px] bg-white border border-[#E2E8F0] px-3.5 py-2.5 shadow-[0_2px_12px_-2px_rgba(30,58,138,0.04)]">
+            <div role="group" aria-label="Filter periode" class="inline-flex items-center gap-1">
                 @foreach ([
                     'hari_ini' => 'Hari Ini',
                     '7_hari' => '7 Hari',
                     'bulan_ini' => 'Bulan Ini',
                 ] as $key => $label)
                     <a href="{{ route('dashboard', ['periode' => $key]) }}"
-                       class="px-4 py-1.5 rounded-full text-[12px] font-semibold transition-colors {{ $period === $key ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:text-[#0F172A]' }}">
+                       class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors {{ $period === $key ? 'bg-[#EFF6FF] text-[#2563EB]' : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]' }}">
                         {{ $label }}
                     </a>
                 @endforeach
             </div>
 
-            {{-- Prominent Primary CTA --}}
-            <a href="{{ route('transactions.create') }}"
-               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors shadow-sm">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-                <span>Catat Transaksi</span>
-            </a>
+            <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center gap-1.5 rounded-[10px] bg-[#F7F8FC] border border-[#E2E8F0] px-2.5 py-1">
+                    <span class="material-symbols-outlined text-[15px] text-[#64748B]" aria-hidden="true">calendar_today</span>
+                    <input type="date"
+                           name="tanggal_mulai"
+                           value="{{ $tanggalMulai ?? '' }}"
+                           aria-label="Tanggal mulai"
+                           class="border-0 bg-transparent text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-0 py-0.5 px-0.5">
+                    <span class="text-[11px] text-[#94A3B8]">—</span>
+                    <input type="date"
+                           name="tanggal_akhir"
+                           value="{{ $tanggalAkhir ?? '' }}"
+                           aria-label="Tanggal akhir"
+                           class="border-0 bg-transparent text-[12px] font-medium text-[#0F172A] focus:outline-none focus:ring-0 py-0.5 px-0.5">
+                </div>
+                <button type="submit"
+                        class="px-3.5 py-1.5 rounded-[10px] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB] text-[12px] font-semibold transition-colors">
+                    Terapkan
+                </button>
+                @if ($period === 'kustom')
+                    <a href="{{ route('dashboard') }}"
+                       class="px-2.5 py-1.5 rounded-[10px] text-[12px] font-semibold text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors">
+                        Reset
+                    </a>
+                @endif
+            </form>
         </div>
     </div>
 
@@ -142,9 +171,15 @@
             <span class="text-[20px] xl:text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums whitespace-nowrap">
                 {{ number_format($totalAlerts, 0, ',', '.') }} / {{ $totalProduk }} SKU
             </span>
-            <span class="text-[12px] text-[#475569] tabular-nums">
-                {{ $lowStockProducts->count() }} stok menipis · {{ $expiringProducts->count() }} dekat expired
-            </span>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#475569] tabular-nums">
+                <a href="{{ route('products.index', ['status_stok' => 'menipis']) }}" class="font-semibold text-[#D97706] hover:underline">
+                    {{ $lowStockProducts->count() }} stok menipis
+                </a>
+                <span>·</span>
+                <a href="{{ route('products.index', ['status_expired' => 'dekat_30']) }}" class="font-semibold text-[#E11D48] hover:underline">
+                    {{ $expiringProducts->count() }} dekat expired
+                </a>
+            </div>
         </div>
     </section>
 
@@ -274,8 +309,8 @@
         <div class="lg:col-span-6 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-[18px] font-bold text-[#0F172A]">Peringatan Stok Menipis</h2>
-                <a href="{{ route('products.index') }}" class="text-[12px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap">
-                    Kelola Stok →
+                <a href="{{ route('products.index', ['status_stok' => 'menipis']) }}" class="text-[12px] font-semibold text-[#2563EB] hover:underline whitespace-nowrap">
+                    Lihat Semua Stok Menipis →
                 </a>
             </div>
 
@@ -285,7 +320,8 @@
                         $stockPct = $item->stok_minimum > 0 ? min(100, max(5, (int) round(($item->stok_saat_ini / $item->stok_minimum) * 100))) : 0;
                         $barColor = $item->stok_saat_ini <= 0 ? '#E11D48' : '#2563EB';
                     @endphp
-                    <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC]">
+                    <a href="{{ route('products.show', $item->id) }}"
+                       class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC] hover:bg-[#EFF6FF] transition-colors">
                         <div class="min-w-0 flex flex-col">
                             <span class="text-[14px] font-semibold text-[#0F172A] truncate">{{ $item->nama_produk }}</span>
                             <span class="font-mono text-[12px] text-[#475569]">{{ $item->kode_sku }}</span>
@@ -301,7 +337,7 @@
                                 <div class="h-full rounded-full" style="width: {{ $stockPct }}%; background-color: {{ $barColor }};"></div>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 @empty
                     <div class="py-8 text-center text-xs text-[#475569]">
                         {{ $hasProducts ? 'Semua stok berada di atas batas minimum.' : 'Menunggu data produk dari modul F-03.' }}
@@ -314,14 +350,16 @@
         <div class="lg:col-span-6 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col gap-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-[18px] font-bold text-[#0F172A]">Produk Mendekati Expired</h2>
-                <span class="px-2.5 py-1 rounded-full bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold tabular-nums whitespace-nowrap">
-                    ≤ 30 hari
-                </span>
+                <a href="{{ route('products.index', ['status_expired' => 'dekat_30']) }}"
+                   class="px-2.5 py-1 rounded-full bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[12px] font-semibold tabular-nums whitespace-nowrap transition-colors">
+                    Lihat ≤ 30 hari →
+                </a>
             </div>
 
             <div class="flex flex-col gap-3">
                 @forelse ($expiringProducts as $item)
-                    <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC]">
+                    <a href="{{ route('products.show', $item->id) }}"
+                       class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-[12px] bg-[#F7F8FC] hover:bg-[#FFE4E6]/50 transition-colors">
                         <div class="min-w-0 flex flex-col">
                             <span class="text-[14px] font-semibold text-[#0F172A] truncate">{{ $item->nama_produk }}</span>
                             <span class="font-mono text-[12px] text-[#475569]">{{ $item->kode_sku }}</span>
@@ -332,7 +370,7 @@
                         <span class="text-[14px] font-semibold text-[#0F172A] tabular-nums whitespace-nowrap shrink-0">
                             {{ $item->stok_saat_ini }} pcs
                         </span>
-                    </div>
+                    </a>
                 @empty
                     <div class="py-8 text-center text-xs text-[#475569]">
                         {{ $hasProducts ? 'Tidak ada produk mendekati expired dalam 30 hari.' : 'Menunggu data produk dari modul F-03.' }}

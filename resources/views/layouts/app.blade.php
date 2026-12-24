@@ -22,7 +22,7 @@
         $dataTokoNav = [
             ['label' => 'Kategori', 'route' => 'categories.index', 'active' => request()->routeIs('categories.*'), 'icon' => 'categories'],
             ['label' => 'Supplier', 'route' => 'suppliers.index', 'active' => request()->routeIs('suppliers.*'), 'icon' => 'suppliers'],
-            ['label' => 'Pelanggan', 'route' => 'customers.index', 'active' => request()->routeIs('customers.*'), 'icon' => 'customers'],
+            ['label' => 'Reseller', 'route' => 'customers.index', 'active' => request()->routeIs('customers.*'), 'icon' => 'customers'],
             ['label' => 'Rekap Laporan', 'route' => 'reports.index', 'active' => request()->routeIs('reports.*'), 'icon' => 'reports'],
         ];
     }
@@ -58,7 +58,7 @@
 </head>
 <body class="min-h-screen bg-[#F7F8FC] text-[#0F172A] font-sans antialiased selection:bg-[#DBEAFE] selection:text-[#2563EB]">
     {{-- Desktop Fixed Left Sidebar (256px) --}}
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between overflow-hidden border-r border-[#E2E8F0] bg-white lg:flex"
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between overflow-hidden border-r border-[#E2E8F0] bg-white lg:flex print:hidden"
            aria-label="Navigasi utama">
         <div class="flex flex-col">
             {{-- Brand Header --}}
@@ -265,7 +265,7 @@
     </div>
 
     {{-- Mobile Bottom Navigation Bar (1-thumb easy navigation untuk 360px+) --}}
-    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm lg:hidden"
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm lg:hidden print:hidden"
          aria-label="Navigasi bawah mobile">
         <div class="grid h-16 grid-cols-4">
             @if ($isPemilik)

@@ -17,23 +17,42 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $period = $request->query('periode', 'hari_ini');
-        if (! in_array($period, ['hari_ini', '7_hari', 'bulan_ini'], true)) {
-            $period = 'hari_ini';
+        $tanggalMulai = trim((string) $request->query('tanggal_mulai', ''));
+        $tanggalAkhir = trim((string) $request->query('tanggal_akhir', ''));
+
+        $today = Carbon::today();
+        $yesterday = Carbon::yesterday();
+
+        if ($tanggalMulai !== '' || $tanggalAkhir !== '') {
+            $period = 'kustom';
+            $startDate = $tanggalMulai !== '' ? Carbon::parse($tanggalMulai) : Carbon::parse($tanggalAkhir);
+            $endDate = $tanggalAkhir !== '' ? Carbon::parse($tanggalAkhir) : $startDate->copy();
+            if ($endDate->lt($startDate)) {
+                [$startDate, $endDate] = [$endDate, $startDate];
+            }
+            $rangeStart = $startDate->copy()->startOfDay();
+            $rangeEnd = $endDate->copy()->endOfDay();
+            $tanggalMulai = $startDate->toDateString();
+            $tanggalAkhir = $endDate->toDateString();
+            $rangeLabel = $startDate->isSameDay($endDate)
+                ? $startDate->format('d M Y')
+                : $startDate->format('d M') . ' – ' . $endDate->format('d M Y');
+        } else {
+            if (! in_array($period, ['hari_ini', '7_hari', 'bulan_ini'], true)) {
+                $period = 'hari_ini';
+            }
+            $rangeEnd = $today->copy()->endOfDay();
+            [$rangeStart, $rangeLabel] = match ($period) {
+                '7_hari' => [$today->copy()->subDays(6)->startOfDay(), '7 Hari Terakhir'],
+                'bulan_ini' => [$today->copy()->startOfMonth(), 'Bulan Ini'],
+                default => [$today->copy()->startOfDay(), 'Hari Ini'],
+            };
         }
 
         $hasProducts = Schema::hasTable('products');
         $hasTransactions = Schema::hasTable('transactions');
         $hasTransactionDetails = Schema::hasTable('transaction_details');
         $hasCategories = Schema::hasTable('categories');
-
-        $today = Carbon::today();
-        $yesterday = Carbon::yesterday();
-
-        [$rangeStart, $rangeLabel] = match ($period) {
-            '7_hari' => [$today->copy()->subDays(6)->startOfDay(), '7 Hari Terakhir'],
-            'bulan_ini' => [$today->copy()->startOfMonth(), 'Bulan Ini'],
-            default => [$today->copy()->startOfDay(), 'Hari Ini'],
-        };
 
         $omzetPeriode = 0;
         $omzetToko = 0;
@@ -58,7 +77,7 @@ class DashboardController extends Controller
             \App\Models\Transaction::expireStaleOrders();
 
             $baseQuery = DB::table('transactions')
-                ->where('created_at', '>=', $rangeStart)
+                ->whereBetween('created_at', [$rangeStart, $rangeEnd])
                 ->where('status', '!=', 'dibatalkan');
 
             $omzetPeriode = (int) (clone $baseQuery)->sum('total_harga');
@@ -122,16 +141,21 @@ class DashboardController extends Controller
         }
 
         if ($hasProducts) {
-            $totalProduk = (int) DB::table('products')->count();
+            $hasSoftDelete = Schema::hasColumn('products', 'deleted_at');
+            $productQuery = fn () => $hasSoftDelete
+                ? DB::table('products')->whereNull('deleted_at')
+                : DB::table('products');
 
-            $lowStockProducts = DB::table('products')
+            $totalProduk = (int) $productQuery()->count();
+
+            $lowStockProducts = $productQuery()
                 ->whereColumn('stok_saat_ini', '<=', 'stok_minimum')
                 ->orderBy('stok_saat_ini')
                 ->limit(6)
                 ->get(['id', 'kode_sku', 'nama_produk', 'lokasi_penyimpanan', 'stok_saat_ini', 'stok_minimum']);
 
             $expiringLimit = $today->copy()->addDays(30)->toDateString();
-            $expiringProducts = DB::table('products')
+            $expiringProducts = $productQuery()
                 ->whereNotNull('tanggal_expired')
                 ->whereDate('tanggal_expired', '<=', $expiringLimit)
                 ->orderBy('tanggal_expired')
@@ -144,7 +168,7 @@ class DashboardController extends Controller
                 ->join('transactions', 'transactions.id', '=', 'transaction_details.transaction_id')
                 ->join('products', 'products.id', '=', 'transaction_details.product_id')
                 ->join('categories', 'categories.id', '=', 'products.category_id')
-                ->where('transactions.created_at', '>=', $rangeStart)
+                ->whereBetween('transactions.created_at', [$rangeStart, $rangeEnd])
                 ->where('transactions.status', '!=', 'dibatalkan')
                 ->selectRaw('categories.nama_kategori, SUM(transaction_details.subtotal) as total_omzet, SUM(transaction_details.qty) as total_qty')
                 ->groupBy('categories.id', 'categories.nama_kategori')
@@ -159,6 +183,8 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'period' => $period,
+            'tanggalMulai' => $tanggalMulai,
+            'tanggalAkhir' => $tanggalAkhir,
             'rangeLabel' => $rangeLabel,
             'hasProducts' => $hasProducts,
             'hasTransactions' => $hasTransactions,

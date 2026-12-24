@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Pelanggan')
-@section('page_title', 'Pelanggan')
+@section('title', 'Tambah Reseller')
+@section('page_title', 'Reseller')
 
 @section('content')
     @include('customers._form', ['customer' => null])
