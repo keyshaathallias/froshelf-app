@@ -404,7 +404,8 @@ class DatabaseSeeder extends Seeder
                 ];
             }
 
-            $total = $subtotal + (int) $ord['ongkir'];
+            $pajak = (int) round($subtotal * Transaction::TAX_RATE);
+            $total = $subtotal + $pajak + (int) $ord['ongkir'];
             $paid = $ord['status'] === 'selesai' ? $total : ($ord['metode_bayar'] === 'tunai' ? 0 : $total);
 
             $trx = Transaction::updateOrCreate(
@@ -422,6 +423,7 @@ class DatabaseSeeder extends Seeder
                     'metode_bayar' => $ord['metode_bayar'],
                     'bank_tujuan' => $ord['bank_tujuan'],
                     'ongkir' => $ord['ongkir'],
+                    'pajak' => $pajak,
                     'pickup_code' => $ord['pickup_code'],
                     'courier_info' => $ord['courier_info'],
                     'total_harga' => $total,

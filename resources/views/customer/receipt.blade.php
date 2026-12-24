@@ -12,37 +12,21 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Bukti Pesanan {{ $transaction->nomor_transaksi }} — Shelly Frozen</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-shelly-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @if (! empty($midtransConfigured))
+        <script src="{{ $midtransSnapJsUrl }}" data-client-key="{{ $midtransClientKey }}"></script>
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F7F8FA] text-slate-900 font-sans antialiased">
-    <header class="border-b border-slate-200/80 bg-white">
-        <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <a href="{{ route('customer.order') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('images/logo-shelly-icon.png') }}" alt="Logo Shelly Frozen" class="h-8 w-8 object-contain">
-                <div class="leading-tight">
-                    <span class="block text-sm font-bold text-slate-900">Shelly Frozen</span>
-                    <span class="block text-[11px] text-slate-500">Bukti Pesanan Online</span>
-                </div>
-            </a>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('customer.order.track', ['kode' => $transaction->nomor_transaksi]) }}"
-                   class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                    Refresh Status
-                </a>
-                <a href="{{ route('customer.order') }}"
-                   class="rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
-                    Pesan Lagi
-                </a>
-            </div>
-        </div>
-    </header>
+<body class="min-h-screen overflow-x-hidden bg-[#F7F8FC] text-[#0F172A] font-sans antialiased">
+    @include('customer.partials.navbar', ['activePage' => 'receipt'])
 
-    <main class="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 sm:py-8 space-y-5">
         @if (session('success'))
             <div role="status" class="flex items-center gap-2 rounded-xl bg-[#EFF6FF] px-4 py-3 text-sm font-medium text-[#1E3A8A]">
                 <span class="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]"></span>
@@ -50,20 +34,38 @@
             </div>
         @endif
 
-        {{-- Header Invoice Card --}}
-        <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6">
+        @if (session('error'))
+            <div role="alert" class="flex items-center gap-2 rounded-xl bg-[#FFE4E6] px-4 py-3 text-sm font-medium text-[#93000A]">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-[#BA1A1A]"></span>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        {{-- 2-Column Responsive Layout (Matching Checkout on Desktop) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {{-- LEFT COLUMN (7 cols): Invoice Summary + Line Items --}}
+            <div class="lg:col-span-7 space-y-5 order-2 lg:order-1">
+                {{-- Header Invoice Card --}}
+                <section class="rounded-2xl border border-[#CBD5E1]/80 bg-white p-5 sm:p-6 shadow-xs">
             <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                     <p class="text-xs font-medium text-slate-500">Nomor Invoice</p>
                     <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900">{{ $transaction->nomor_transaksi }}</h1>
                     <p class="mt-1 text-xs text-slate-500">
-                        {{ $transaction->tanggal->format('d M Y') }} · {{ $transaction->nama_pemesan }} ({{ $transaction->nomor_wa }})
+                        {{ $transaction->created_at?->format('d M Y, H:i') }} WIB · {{ $transaction->nama_pemesan }} ({{ $transaction->nomor_wa }})
                     </p>
                 </div>
 
-                <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $transaction->statusBadgeClass() }}">
-                    {{ $transaction->statusLabel() }}
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $transaction->statusBadgeClass() }}">
+                        {{ $transaction->statusLabel() }}
+                    </span>
+                    <button type="button"
+                            onclick="window.print()"
+                            class="print:hidden inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] px-3 py-1 text-xs font-semibold text-slate-700 transition-colors">
+                        <span>Cetak / Simpan Nota</span>
+                    </button>
+                </div>
             </div>
 
             {{-- Progress Flow or Cancelled Notice --}}
@@ -94,6 +96,98 @@
             @endif
         </section>
 
+        {{-- Item Details (Moved into Left Column) --}}
+        <section class="rounded-2xl border border-[#CBD5E1]/80 bg-white p-5 sm:p-6 shadow-xs">
+            <h2 class="text-sm font-bold text-slate-900">Rincian Pesanan</h2>
+            <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-xs font-semibold text-slate-400 uppercase">
+                            <th class="pb-2.5 pr-3">Produk</th>
+                            <th class="pb-2.5 pr-3 text-right">Harga</th>
+                            <th class="pb-2.5 pr-3 text-right">Qty</th>
+                            <th class="pb-2.5 text-right">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                        @foreach ($transaction->details as $detail)
+                            <tr>
+                                <td class="py-3 pr-3 font-medium text-slate-800">
+                                    {{ $detail->product->nama_produk ?? '-' }}
+                                    @if ($detail->product && $detail->product->trashed())
+                                        <span class="ml-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Dihapus</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 pr-3 text-right tabular-nums text-slate-600">{{ $rp($detail->harga_satuan) }}</td>
+                                <td class="py-3 pr-3 text-right tabular-nums text-slate-600">{{ $detail->qty }}</td>
+                                <td class="py-3 text-right font-semibold tabular-nums text-slate-900">{{ $rp($detail->subtotal) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4 space-y-1.5 border-t border-slate-100 pt-4 text-sm">
+                <div class="flex justify-between text-slate-500">
+                    <span>Metode Pembayaran</span>
+                    <span class="font-medium text-slate-800">
+                        {{ $transaction->metode_bayar === 'tunai' ? 'Bayar di Toko (Tunai)' : strtoupper($transaction->metode_bayar) }}
+                        · Harga {{ ucfirst($transaction->tipe_harga) }}
+                    </span>
+                </div>
+                @if ((int) ($transaction->pajak ?? 0) > 0)
+                    <div class="flex justify-between text-slate-500">
+                        <span>PPN (11%)</span>
+                        <span class="tabular-nums text-slate-800">{{ $rp((int) $transaction->pajak) }}</span>
+                    </div>
+                @endif
+                @if ($transaction->ongkir > 0)
+                    <div class="flex justify-between text-slate-500">
+                        <span>Ongkir Kurir</span>
+                        <span class="tabular-nums text-slate-800">{{ $rp($transaction->ongkir) }}</span>
+                    </div>
+                @endif
+                <div class="flex justify-between pt-1 text-base font-bold text-slate-900">
+                    <span>Total Tagihan</span>
+                    <span class="text-[#2563EB] tabular-nums">{{ $rp($transaction->total_harga) }}</span>
+                </div>
+            </div>
+
+            @php
+                $waItems = $transaction->details
+                    ->map(fn ($d) => '- ' . ($d->product->nama_produk ?? 'Produk') . ' (' . $d->qty . 'x)')
+                    ->implode("\n");
+                $waMsg = "Halo Shelly Frozen! Saya sudah membuat pesanan:\n"
+                    . "No. Invoice: {$transaction->nomor_transaksi}\n"
+                    . "Nama: {$transaction->nama_pemesan}\n"
+                    . "Pengiriman: " . ($isAmbil ? "Ambil di Toko ({$transaction->pickup_code})" : 'Kirim GoSend') . "\n"
+                    . "Metode Bayar: " . strtoupper($transaction->metode_bayar) . "\n"
+                    . "Total: " . $rp($transaction->total_harga) . "\n\n"
+                    . "Rincian:\n{$waItems}\n\n"
+                    . "Mohon konfirmasi ya, terima kasih!";
+                $waConfirmUrl = 'https://wa.me/6281288904410?text=' . rawurlencode($waMsg);
+            @endphp
+            @if (! $transaction->isCancelled())
+                <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 print:hidden">
+                    <p class="text-xs text-slate-500">
+                        Butuh bantuan atau ingin konfirmasi cepat? Anda bisa chat admin via WhatsApp (opsional).
+                    </p>
+                    <a href="{{ $waConfirmUrl }}"
+                       target="_blank"
+                       rel="noopener"
+                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1EB958] px-4 py-2.5 text-xs font-bold text-white transition-colors shrink-0">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .38 0 .55.01.18.01.41-.07.65.5.24.58.82 2.01.89 2.16.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.45.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" />
+                        </svg>
+                        <span>Chat Admin via WhatsApp</span>
+                    </a>
+                </div>
+            @endif
+        </section>
+            </div>
+
+            {{-- RIGHT COLUMN (5 cols, Sticky on Desktop): Active Payment / QR Pick-Up / GoSend Panel --}}
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5 order-1 lg:order-2">
         {{-- Stage 1 & 2: Payment Card (QRIS / Transfer + Upload) OR Waiting Cashier Confirmation --}}
         @if ($awaitingPaymentProof || $awaitingCashierConfirm)
             @php
@@ -116,6 +210,48 @@
                         <span class="rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-bold text-[#2563EB] tabular-nums">
                             Total: {{ $rp($transaction->total_harga) }}
                         </span>
+                    </div>
+
+                    {{-- Pembayaran Otomatis via Midtrans Snap Sandbox (QRIS / Virtual Account) --}}
+                    <div class="rounded-2xl bg-[#EFF6FF] p-4 sm:p-5 space-y-3 print:hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#2563EB]">
+                                    Midtrans Sandbox · Verifikasi Otomatis
+                                </span>
+                                <p class="text-sm font-bold text-[#0F172A]">
+                                    Bayar {{ $transaction->metode_bayar === 'qris' ? 'QRIS' : 'Virtual Account Bank' }} via Midtrans
+                                </p>
+                            </div>
+                            <span class="text-base font-extrabold text-[#2563EB] tabular-nums">{{ $rp($transaction->total_harga) }}</span>
+                        </div>
+
+                        @if (! empty($midtransConfigured))
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="button"
+                                        id="midtrans-pay-btn"
+                                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)]">
+                                    <span>Bayar Sekarang (Midtrans)</span>
+                                </button>
+                                <form method="POST" action="{{ route('customer.order.midtrans_sync', ['nomor_transaksi' => $transaction->nomor_transaksi]) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="inline-flex items-center justify-center rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0F172A] transition-colors">
+                                        Cek Status Pembayaran
+                                    </button>
+                                </form>
+                            </div>
+                            <p id="midtrans-pay-status" class="text-xs font-medium text-[#1E3A8A] hidden"></p>
+                            <p class="text-[11px] text-[#475569]">
+                                Setelah QR/VA muncul, selesaikan simulasi bayar di
+                                <a href="https://simulator.sandbox.midtrans.com" target="_blank" rel="noopener" class="font-semibold text-[#2563EB] underline">Midtrans Sandbox Simulator ↗</a>,
+                                lalu klik <strong>Cek Status Pembayaran</strong> — status akan otomatis lunas &amp; QR Pick-Up langsung muncul!
+                            </p>
+                        @else
+                            <p class="text-xs text-[#1E3A8A]">
+                                Isi <code class="font-mono font-semibold">MIDTRANS_SERVER_KEY</code> dan <code class="font-mono font-semibold">MIDTRANS_CLIENT_KEY</code> (Sandbox) di file <code class="font-mono font-semibold">.env</code> untuk mengaktifkan popup pembayaran Midtrans otomatis.
+                            </p>
+                        @endif
                     </div>
 
                     @if ($transaction->metode_bayar === 'qris')
@@ -248,7 +384,12 @@
                 </span>
                 <dl class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-[9rem_1fr]">
                     <dt class="text-slate-500">Alamat Kirim</dt>
-                    <dd class="font-medium text-slate-900">{{ $transaction->alamat_pengiriman }}</dd>
+                    <dd class="font-medium text-slate-900">
+                        {{ $transaction->alamat_pengiriman }}
+                        @if ($transaction->jarak_km !== null)
+                            <span class="ml-1 text-xs font-semibold text-[#2563EB]">({{ number_format((float) $transaction->jarak_km, 1, ',', '.') }} km dari toko)</span>
+                        @endif
+                    </dd>
 
                     <dt class="text-slate-500">Info Kurir</dt>
                     <dd class="font-medium text-slate-900">
@@ -257,94 +398,144 @@
 
                     <dt class="text-slate-500">Ongkir</dt>
                     <dd class="font-medium text-slate-900 tabular-nums">
-                        {{ $transaction->ongkir > 0 ? $rp($transaction->ongkir) : 'Dikonfirmasi kasir saat pengiriman' }}
+                        {{ $transaction->ongkir > 0 ? $rp($transaction->ongkir) : 'Dibayar langsung ke driver / aplikasi GoSend (di luar tagihan Midtrans)' }}
                     </dd>
                 </dl>
             </section>
-        @endif
-
-        {{-- Item Details --}}
-        <section class="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6">
-            <h2 class="text-sm font-bold text-slate-900">Rincian Pesanan</h2>
-            <div class="mt-3 overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr class="border-b border-slate-100 text-xs font-semibold text-slate-400 uppercase">
-                            <th class="pb-2.5 pr-3">Produk</th>
-                            <th class="pb-2.5 pr-3 text-right">Harga</th>
-                            <th class="pb-2.5 pr-3 text-right">Qty</th>
-                            <th class="pb-2.5 text-right">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                        @foreach ($transaction->details as $detail)
-                            <tr>
-                                <td class="py-3 pr-3 font-medium text-slate-800">{{ $detail->product->nama_produk ?? '-' }}</td>
-                                <td class="py-3 pr-3 text-right tabular-nums text-slate-600">{{ $rp($detail->harga_satuan) }}</td>
-                                <td class="py-3 pr-3 text-right tabular-nums text-slate-600">{{ $detail->qty }}</td>
-                                <td class="py-3 text-right font-semibold tabular-nums text-slate-900">{{ $rp($detail->subtotal) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="mt-4 space-y-1.5 border-t border-slate-100 pt-4 text-sm">
-                <div class="flex justify-between text-slate-500">
-                    <span>Metode Pembayaran</span>
-                    <span class="font-medium text-slate-800">
-                        {{ $transaction->metode_bayar === 'tunai' ? 'Bayar di Toko (Tunai)' : strtoupper($transaction->metode_bayar) }}
-                        · Harga {{ ucfirst($transaction->tipe_harga) }}
-                    </span>
-                </div>
-                @if ($transaction->ongkir > 0)
-                    <div class="flex justify-between text-slate-500">
-                        <span>Ongkir Kurir</span>
-                        <span class="tabular-nums text-slate-800">{{ $rp($transaction->ongkir) }}</span>
-                    </div>
-                @endif
-                <div class="flex justify-between pt-1 text-base font-bold text-slate-900">
-                    <span>Total Tagihan</span>
-                    <span class="text-[#2563EB] tabular-nums">{{ $rp($transaction->total_harga) }}</span>
-                </div>
-            </div>
-
-            @php
-                $waItems = $transaction->details
-                    ->map(fn ($d) => '- ' . ($d->product->nama_produk ?? 'Produk') . ' (' . $d->qty . 'x)')
-                    ->implode("\n");
-                $waMsg = "Halo Shelly Frozen! Saya sudah membuat pesanan:\n"
-                    . "No. Invoice: {$transaction->nomor_transaksi}\n"
-                    . "Nama: {$transaction->nama_pemesan}\n"
-                    . "Pengiriman: " . ($isAmbil ? "Ambil di Toko ({$transaction->pickup_code})" : 'Kirim GoSend') . "\n"
-                    . "Metode Bayar: " . strtoupper($transaction->metode_bayar) . "\n"
-                    . "Total: " . $rp($transaction->total_harga) . "\n\n"
-                    . "Rincian:\n{$waItems}\n\n"
-                    . "Mohon konfirmasi ya, terima kasih!";
-                $waConfirmUrl = 'https://wa.me/6281288904410?text=' . rawurlencode($waMsg);
-            @endphp
-            @if (! $transaction->isCancelled())
-                <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <p class="text-xs text-slate-500">
-                        Butuh bantuan atau ingin konfirmasi cepat? Anda bisa chat admin via WhatsApp (opsional).
-                    </p>
-                    <a href="{{ $waConfirmUrl }}"
-                       target="_blank"
-                       rel="noopener"
-                       class="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1EB958] px-4 py-2.5 text-xs font-bold text-white transition-colors shrink-0">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .38 0 .55.01.18.01.41-.07.65.5.24.58.82 2.01.89 2.16.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.14-.3.3-.13.59.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.45.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" />
-                        </svg>
-                        <span>Chat Admin via WhatsApp</span>
+        @else
+            <section class="rounded-2xl border border-[#CBD5E1]/80 bg-white p-5 sm:p-6 space-y-3 shadow-xs print:hidden">
+                <h2 class="text-sm font-bold text-[#0F172A]">Status Akhir Pesanan</h2>
+                <p class="text-xs text-[#475569]">
+                    {{ $transaction->isCancelled()
+                        ? 'Pesanan ini telah dibatalkan. Anda dapat membuat pesanan baru kapan saja melalui katalog.'
+                        : 'Terima kasih telah berbelanja di Frozen Shelly! Simpan atau cetak halaman ini sebagai nota digital Anda.' }}
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                    <a href="{{ route('customer.order') }}"
+                       class="flex-1 text-center rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white transition-colors">
+                        Pesan Lagi
+                    </a>
+                    <a href="{{ route('customer.order.track') }}"
+                       class="flex-1 text-center rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors">
+                        Lihat Riwayat
                     </a>
                 </div>
-            @endif
-        </section>
+            </section>
+        @endif
+            </div>
+        </div>
     </main>
-    @if (session('success'))
-        <script>
-            try { localStorage.removeItem('froshelf_cart'); } catch (_) {}
-        </script>
-    @endif
+    @php
+        $currentOrderPayload = [
+            'nomor_transaksi' => $transaction->nomor_transaksi,
+            'nama_pemesan' => $transaction->nama_pemesan ?? 'Pelanggan',
+            'tanggal' => ($transaction->created_at?->format('d M Y, H:i') ?? $transaction->tanggal->format('d M Y')) . ' WIB',
+            'status_label' => $transaction->statusLabel(),
+            'total_formatted' => $rp($transaction->total_harga),
+        ];
+    @endphp
+    <script>
+        try {
+            @if (session('success'))
+                localStorage.removeItem('froshelf_cart');
+            @endif
+            const historyKey = 'froshelf_order_history';
+            const currentOrder = @json($currentOrderPayload);
+            const existing = JSON.parse(localStorage.getItem(historyKey) || '[]');
+            const filtered = Array.isArray(existing)
+                ? existing.filter((item) => item && item.nomor_transaksi !== currentOrder.nomor_transaksi)
+                : [];
+            filtered.unshift(currentOrder);
+            localStorage.setItem(historyKey, JSON.stringify(filtered.slice(0, 10)));
+
+            const cart = JSON.parse(localStorage.getItem('froshelf_cart') || '{}');
+            const count = Object.values(cart).reduce((sum, qty) => sum + (parseInt(qty, 10) || 0), 0);
+            const badge = document.getElementById('header-cart-badge');
+            if (badge) badge.textContent = String(count);
+        } catch (_) {}
+
+        // Midtrans Snap Sandbox Handler
+        const payBtn = document.getElementById('midtrans-pay-btn');
+        const payStatus = document.getElementById('midtrans-pay-status');
+        if (payBtn) {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const tokenUrl = @json(route('customer.order.midtrans_token', ['nomor_transaksi' => $transaction->nomor_transaksi]));
+            const syncUrl = @json(route('customer.order.midtrans_sync', ['nomor_transaksi' => $transaction->nomor_transaksi]));
+
+            const showStatus = (msg) => {
+                if (!payStatus) return;
+                payStatus.textContent = msg;
+                payStatus.classList.remove('hidden');
+            };
+
+            const syncAfterSnap = async () => {
+                showStatus('Memverifikasi status pembayaran ke Midtrans...');
+                try {
+                    const res = await fetch(syncUrl, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    });
+                    const data = await res.json();
+                    showStatus(data.message || 'Status diperbarui.');
+                    if (data.paid) {
+                        window.location.reload();
+                    }
+                } catch (_) {
+                    showStatus('Silakan klik tombol "Cek Status Pembayaran" untuk memperbarui status.');
+                }
+            };
+
+            const openMidtransSnap = async () => {
+                payBtn.disabled = true;
+                showStatus('Menghubungkan ke Midtrans Sandbox...');
+                try {
+                    const res = await fetch(tokenUrl, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.snap_token) {
+                        showStatus(data.message || 'Gagal membuka Midtrans Snap.');
+                        payBtn.disabled = false;
+                        return;
+                    }
+                    if (!window.snap) {
+                        showStatus('Script Midtrans Snap belum termuat. Periksa koneksi internet Anda.');
+                        payBtn.disabled = false;
+                        return;
+                    }
+                    showStatus('Jendela pembayaran Midtrans terbuka...');
+                    window.snap.pay(data.snap_token, {
+                        onSuccess: () => syncAfterSnap(),
+                        onPending: () => syncAfterSnap(),
+                        onError: () => {
+                            showStatus('Terjadi kesalahan saat memproses pembayaran di Midtrans.');
+                            payBtn.disabled = false;
+                        },
+                        onClose: () => {
+                            syncAfterSnap();
+                            payBtn.disabled = false;
+                        },
+                    });
+                } catch (_) {
+                    showStatus('Gagal menghubungi server Midtrans.');
+                    payBtn.disabled = false;
+                }
+            };
+
+            payBtn.addEventListener('click', openMidtransSnap);
+
+            @if (session('auto_open_midtrans'))
+                const waitForSnap = (tries = 0) => {
+                    if (window.snap) {
+                        openMidtransSnap();
+                    } else if (tries < 20) {
+                        setTimeout(() => waitForSnap(tries + 1), 150);
+                    }
+                };
+                waitForSnap();
+            @endif
+        }
+    </script>
 </body>
 </html>

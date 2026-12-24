@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Pelanggan')
-@section('page_title', 'Pelanggan')
+@section('title', 'Detail Reseller')
+@section('page_title', 'Reseller')
 
 @section('content')
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -9,10 +9,10 @@
             <a href="{{ route('customers.index') }}"
                class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#64748B] hover:text-[#2563EB] transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
-                <span>Kembali ke Pelanggan</span>
+                <span>Kembali ke Reseller</span>
             </a>
             <h1 class="text-[24px] leading-[32px] tracking-[-0.015em] font-bold text-[#0F172A]">
-                Detail Pelanggan
+                Detail Reseller
             </h1>
             <p class="text-[14px] leading-[20px] text-[#475569]">
                 Informasi profil pembeli, tipe harga, kontak WhatsApp, dan alamat pengiriman.
@@ -27,7 +27,7 @@
             <a href="{{ route('customers.edit', $customer) }}"
                class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)]">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                <span>Edit Pelanggan</span>
+                <span>Edit Reseller</span>
             </a>
         </div>
     </div>
@@ -36,16 +36,16 @@
         <div class="lg:col-span-8">
             <section class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 space-y-5 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
                 <h2 class="text-[16px] font-bold text-[#0F172A]">
-                    <span class="text-[#2563EB] mr-1.5">1.</span>Profil Pelanggan
+                    <span class="text-[#2563EB] mr-1.5">1.</span>Profil Reseller
                 </h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="rounded-[14px] border border-[#E2E8F0] bg-[#F7F8FC] px-4 py-3.5">
-                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Nama Pelanggan</span>
+                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Nama Reseller</span>
                         <p class="mt-1 text-[16px] font-bold text-[#0F172A]">{{ $customer->nama_pelanggan }}</p>
                     </div>
                     <div class="rounded-[14px] border border-[#E2E8F0] bg-[#F7F8FC] px-4 py-3.5">
-                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Tipe Pelanggan</span>
+                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Status Mitra</span>
                         <div class="mt-1.5">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold capitalize {{ $customer->tipe_pelanggan === 'reseller' ? 'bg-[#EFF6FF] text-[#2563EB]' : 'bg-[#F1F5F9] text-[#475569]' }}">
                                 {{ $customer->tipe_pelanggan === 'reseller' ? 'Mitra Reseller' : 'Pembeli Umum' }}
@@ -80,12 +80,12 @@
             <div class="pt-2 border-t border-[#E2E8F0]">
                 <button type="button"
                         data-delete-url="{{ route('customers.destroy', $customer) }}"
-                        data-delete-title="Hapus Pelanggan?"
+                        data-delete-title="Hapus Reseller?"
                         data-delete-name="{{ $customer->nama_pelanggan }}"
-                        data-delete-meta="{{ $customer->tipe_pelanggan === 'reseller' ? 'Mitra Reseller' : 'Pembeli Umum' }}"
+                        data-delete-meta="Mitra Reseller"
                         class="w-full h-11 rounded-xl bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                    <span>Hapus Pelanggan</span>
+                    <span>Hapus Reseller</span>
                 </button>
             </div>
         </aside>

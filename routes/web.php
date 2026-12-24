@@ -30,10 +30,15 @@ Route::prefix('order')->group(function () {
     Route::get('/keranjang', [CustomerOrderController::class, 'checkout'])->name('customer.order.checkout');
     Route::post('/', [CustomerOrderController::class, 'store'])->name('customer.order.store');
     Route::get('/cek-reseller', [CustomerOrderController::class, 'checkReseller'])->name('customer.order.check_reseller');
+    Route::get('/estimasi-ongkir', [CustomerOrderController::class, 'estimateShipping'])->name('customer.order.estimate_shipping');
     Route::get('/cek', [CustomerOrderController::class, 'track'])->name('customer.order.track');
     Route::get('/bukti/{nomor_transaksi}', [CustomerOrderController::class, 'receipt'])->name('customer.order.receipt');
     Route::post('/bukti/{nomor_transaksi}/upload', [CustomerOrderController::class, 'uploadProof'])->name('customer.order.upload_proof');
+    Route::post('/bukti/{nomor_transaksi}/midtrans-token', [CustomerOrderController::class, 'midtransToken'])->name('customer.order.midtrans_token');
+    Route::post('/bukti/{nomor_transaksi}/midtrans-sync', [CustomerOrderController::class, 'midtransSync'])->name('customer.order.midtrans_sync');
 });
+
+Route::post('/midtrans/webhook', [CustomerOrderController::class, 'midtransWebhook'])->name('midtrans.webhook');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

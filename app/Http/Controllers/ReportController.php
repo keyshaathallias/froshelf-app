@@ -55,6 +55,7 @@ class ReportController extends Controller
                 'Tipe Harga',
                 'Metode Bayar',
                 'Status',
+                'PPN (11%)',
                 'Total Harga',
             ]);
 
@@ -68,6 +69,7 @@ class ReportController extends Controller
                     $trx->tipe_harga,
                     $trx->metode_bayar,
                     $trx->statusLabel(),
+                    (int) ($trx->pajak ?? 0),
                     (int) $trx->total_harga,
                 ]);
             }
@@ -152,7 +154,7 @@ class ReportController extends Controller
             $query->whereDate('tanggal', '<=', $tanggalSampai);
         }
 
-        if (in_array($kanal, ['toko', 'wa'], true)) {
+        if (in_array($kanal, ['toko', 'wa', 'web'], true)) {
             $query->where('kanal', $kanal);
         }
 
@@ -164,6 +166,7 @@ class ReportController extends Controller
         $transactions = $paginate ? $query->paginate(10)->withQueryString() : $allTransactions;
 
         $totalOmzet = (int) $allTransactions->sum('total_harga');
+        $totalPajak = (int) $allTransactions->sum('pajak');
         $jumlahTransaksi = $allTransactions->count();
 
         $tunaiItems = $allTransactions->where('metode_bayar', 'tunai');
@@ -222,6 +225,7 @@ class ReportController extends Controller
             'rekapProduk',
             'rekapKanal',
             'totalOmzet',
+            'totalPajak',
             'jumlahTransaksi',
             'tunaiTotal',
             'transferTotal',

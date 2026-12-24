@@ -15,11 +15,20 @@
             </p>
         </div>
 
-        <a href="{{ route('transactions.create') }}"
-           class="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors shrink-0 whitespace-nowrap shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)]">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-            <span>Catat Transaksi Toko</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button type="button"
+                    id="open-pickup-scan-btn"
+                    class="inline-flex items-center gap-2 px-4 py-3 rounded-[16px] bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:text-[#2563EB] text-[14px] font-semibold transition-colors whitespace-nowrap">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_scanner</span>
+                <span>Scan QR Pick-Up</span>
+            </button>
+
+            <a href="{{ route('transactions.create') }}"
+               class="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-[14px] font-semibold transition-colors whitespace-nowrap shadow-[0_6px_18px_-4px_rgba(37,99,235,0.32)]">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Catat Transaksi Toko</span>
+            </a>
+        </div>
     </div>
 
     {{-- 2. 4-Column Order Status Summary Row (Selesai & Dibatalkan dipisah) --}}
@@ -445,6 +454,196 @@
 
             closeBtn?.addEventListener('click', closeDrawer);
             backdrop?.addEventListener('click', closeDrawer);
+
+            // Modal Scan QR / Verifikasi Pick-Up
+            const pickupBackdrop = document.getElementById('pickup-scan-backdrop');
+            const pickupModal = document.getElementById('pickup-scan-modal');
+            const openPickupBtn = document.getElementById('open-pickup-scan-btn');
+            const closePickupBtn = document.getElementById('close-pickup-scan-btn');
+            const cancelPickupBtn = document.getElementById('cancel-pickup-scan-btn');
+            const startCameraBtn = document.getElementById('start-qr-camera-btn');
+            const stopCameraBtn = document.getElementById('stop-qr-camera-btn');
+            const qrReaderBox = document.getElementById('qr-reader-wrapper');
+            const qrStatusEl = document.getElementById('qr-camera-status');
+            const pickupInput = document.getElementById('pickup-code-input');
+            const pickupForm = document.getElementById('pickup-verify-form');
+
+            let html5QrScanner = null;
+            let scannerRunning = false;
+
+            const stopQrCamera = async () => {
+                if (html5QrScanner && scannerRunning) {
+                    try {
+                        await html5QrScanner.stop();
+                        await html5QrScanner.clear();
+                    } catch (_) {}
+                }
+                scannerRunning = false;
+                qrReaderBox?.classList.add('hidden');
+                startCameraBtn?.classList.remove('hidden');
+                stopCameraBtn?.classList.add('hidden');
+            };
+
+            const loadQrLib = () => new Promise((resolve, reject) => {
+                if (window.Html5Qrcode) return resolve(window.Html5Qrcode);
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+                script.onload = () => resolve(window.Html5Qrcode);
+                script.onerror = () => reject(new Error('Gagal memuat library kamera QR.'));
+                document.head.appendChild(script);
+            });
+
+            const openPickupModal = () => {
+                pickupBackdrop?.classList.remove('hidden');
+                pickupModal?.classList.remove('hidden');
+                pickupModal?.classList.add('flex');
+                if (qrStatusEl) qrStatusEl.textContent = '';
+                setTimeout(() => pickupInput?.focus(), 60);
+            };
+
+            const closePickupModal = async () => {
+                await stopQrCamera();
+                pickupModal?.classList.add('hidden');
+                pickupModal?.classList.remove('flex');
+                pickupBackdrop?.classList.add('hidden');
+            };
+
+            openPickupBtn?.addEventListener('click', openPickupModal);
+            closePickupBtn?.addEventListener('click', closePickupModal);
+            cancelPickupBtn?.addEventListener('click', closePickupModal);
+            pickupBackdrop?.addEventListener('click', closePickupModal);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && pickupModal && !pickupModal.classList.contains('hidden')) {
+                    closePickupModal();
+                }
+            });
+
+            startCameraBtn?.addEventListener('click', async () => {
+                if (qrStatusEl) qrStatusEl.textContent = 'Menyiapkan kamera...';
+                try {
+                    const Html5Qrcode = await loadQrLib();
+                    qrReaderBox?.classList.remove('hidden');
+                    startCameraBtn?.classList.add('hidden');
+                    stopCameraBtn?.classList.remove('hidden');
+
+                    html5QrScanner = new Html5Qrcode('qr-reader');
+                    await html5QrScanner.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 220, height: 220 } },
+                        async (decodedText) => {
+                            const cleaned = decodedText.trim().toUpperCase();
+                            if (pickupInput) pickupInput.value = cleaned;
+                            if (qrStatusEl) qrStatusEl.textContent = `QR terbaca: ${cleaned}. Memverifikasi...`;
+                            await stopQrCamera();
+                            pickupForm?.submit();
+                        },
+                        () => {}
+                    );
+                    scannerRunning = true;
+                    if (qrStatusEl) qrStatusEl.textContent = 'Arahkan kamera ke QR Pick-Up pada HP pelanggan.';
+                } catch (err) {
+                    await stopQrCamera();
+                    if (qrStatusEl) {
+                        qrStatusEl.textContent = 'Kamera tidak dapat diakses. Izinkan akses kamera atau ketik kode Pick-Up secara manual di bawah.';
+                    }
+                }
+            });
+
+            stopCameraBtn?.addEventListener('click', async () => {
+                await stopQrCamera();
+                if (qrStatusEl) qrStatusEl.textContent = 'Kamera dihentikan.';
+            });
         });
     </script>
+
+    {{-- Modal Scan QR / Verifikasi Pick-Up --}}
+    <div id="pickup-scan-backdrop" class="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] hidden" aria-hidden="true"></div>
+    <div id="pickup-scan-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="pickup-scan-title"
+         class="fixed inset-0 z-50 hidden items-center justify-center p-4 pointer-events-none">
+        <div class="w-full max-w-md rounded-[20px] bg-white border border-[#E2E8F0] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden pointer-events-auto">
+            <div class="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-[12px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+                    </span>
+                    <div class="min-w-0">
+                        <h2 id="pickup-scan-title" class="text-[16px] font-bold text-[#0F172A] truncate">Scan QR Pick-Up</h2>
+                        <p class="text-[12px] text-[#475569] truncate">Pindai QR pelanggan untuk menandai pesanan Selesai.</p>
+                    </div>
+                </div>
+                <button type="button"
+                        id="close-pickup-scan-btn"
+                        aria-label="Tutup modal scan QR"
+                        class="w-8 h-8 rounded-[8px] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+            </div>
+
+            <div class="p-6 flex flex-col gap-4">
+                {{-- Kamera QR Scanner --}}
+                <div class="rounded-[16px] bg-[#F7F8FC] p-4 flex flex-col items-center gap-3">
+                    <div id="qr-reader-wrapper" class="hidden w-full overflow-hidden rounded-[12px] bg-[#0F172A]">
+                        <div id="qr-reader" class="w-full"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button type="button"
+                                id="start-qr-camera-btn"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+                            <span>Aktifkan Kamera Scan QR</span>
+                        </button>
+                        <button type="button"
+                                id="stop-qr-camera-btn"
+                                class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFDAD6] hover:bg-[#FFB4AB] text-[#93000A] text-[13px] font-semibold transition-colors">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">videocam_off</span>
+                            <span>Hentikan Kamera</span>
+                        </button>
+                    </div>
+                    <p id="qr-camera-status" class="text-[12px] text-[#475569] text-center empty:hidden"></p>
+                </div>
+
+                <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                    <span class="h-px flex-1 bg-[#E2E8F0]"></span>
+                    <span>Atau masukkan kode manual / scanner USB</span>
+                    <span class="h-px flex-1 bg-[#E2E8F0]"></span>
+                </div>
+
+                {{-- Form Verifikasi Kode Pick-Up --}}
+                <form id="pickup-verify-form" method="POST" action="{{ route('transactions.verify_pickup') }}" class="flex flex-col gap-3">
+                    @csrf
+                    <div>
+                        <label for="pickup-code-input" class="block text-[12px] font-semibold text-[#0F172A] mb-1.5">
+                            Kode Pick-Up / Nomor Transaksi
+                        </label>
+                        <input id="pickup-code-input"
+                               type="text"
+                               name="pickup_code"
+                               value="{{ old('pickup_code') }}"
+                               required
+                               autocomplete="off"
+                               placeholder="Contoh: FS-8472 atau FS-20261223-0001"
+                               class="w-full px-4 py-3 rounded-[12px] bg-[#F7F8FC] border border-[#CBD5E1] font-mono text-[14px] font-semibold uppercase tracking-wider text-[#0F172A] placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-1">
+                        <button type="button"
+                                id="cancel-pickup-scan-btn"
+                                class="px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[13px] font-semibold text-[#475569] transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-[0_6px_18px_-4px_rgba(37,99,235,0.28)]">
+                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+                            <span>Verifikasi &amp; Selesai</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection

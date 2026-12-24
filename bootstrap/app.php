@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/webhook',
+        ]);
+
         $middleware->redirectGuestsTo(fn (Request $request) => route('login'));
 
         $middleware->redirectUsersTo(function (Request $request) {

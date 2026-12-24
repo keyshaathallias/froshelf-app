@@ -1,8 +1,11 @@
 @php
-    $isCheckout = ($activePage ?? 'catalog') === 'checkout';
+    $page = $activePage ?? 'catalog';
+    $isCatalog = $page === 'catalog';
+    $isCheckout = $page === 'checkout';
+    $isTrack = $page === 'track';
 @endphp
 
-<div class="sticky top-3 z-30 px-3 sm:px-6 lg:px-8 pt-3">
+<div class="sticky top-3 z-30 px-3 sm:px-6 lg:px-8 pt-3 print:hidden">
     <header class="mx-auto max-w-7xl rounded-2xl sm:rounded-full bg-white/95 backdrop-blur-sm border border-[#CBD5E1]/80 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.08)] px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
         {{-- Left: Snowflake Logo + Brand Name Only --}}
         <a href="{{ route('customer.order') }}#beranda"
@@ -15,19 +18,27 @@
 
         {{-- Center: Menu Links + Keranjang Pill --}}
         <nav aria-label="Navigasi utama" class="flex items-center gap-2 sm:gap-5 lg:gap-8">
-            <a href="{{ $isCheckout ? route('customer.order') . '#beranda' : '#beranda' }}"
-               @if (! $isCheckout) data-nav-link="beranda" @endif
-               class="nav-menu-link hidden md:inline-block text-sm font-semibold pb-0.5 transition-colors border-b-2 {{ $isCheckout ? 'text-[#475569] border-transparent hover:text-[#2563EB] hover:border-[#2563EB]' : 'text-[#2563EB] border-[#2563EB]' }}">
+            <a href="{{ $isCatalog ? '#beranda' : route('customer.order') . '#beranda' }}"
+               @if ($isCatalog) data-nav-link="beranda" @endif
+               class="nav-menu-link hidden md:inline-block text-sm font-semibold pb-0.5 transition-colors border-b-2 {{ $isCatalog ? 'text-[#2563EB] border-[#2563EB]' : 'text-[#475569] border-transparent hover:text-[#2563EB] hover:border-[#2563EB]' }}">
                 Beranda
             </a>
-            <a href="{{ $isCheckout ? route('customer.order') . '#terlaris' : '#terlaris' }}"
-               @if (! $isCheckout) data-nav-link="terlaris" @endif
+            <a href="{{ $isCatalog ? '#terlaris' : route('customer.order') . '#terlaris' }}"
+               @if ($isCatalog) data-nav-link="terlaris" @endif
                class="nav-menu-link hidden md:inline-block text-sm font-semibold text-[#475569] border-b-2 border-transparent pb-0.5 hover:text-[#2563EB] hover:border-[#2563EB] transition-colors">
                 Terlaris
             </a>
-            <a href="{{ $isCheckout ? route('customer.order') . '#lokasi' : '#lokasi' }}"
+            <a href="{{ $isCatalog ? '#lokasi' : route('customer.order') . '#lokasi' }}"
                class="nav-menu-link hidden md:inline-block text-sm font-semibold text-[#475569] border-b-2 border-transparent pb-0.5 hover:text-[#2563EB] hover:border-[#2563EB] transition-colors">
                 Lokasi
+            </a>
+            <a href="{{ route('customer.order.track') }}"
+               class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold pb-0.5 transition-colors border-b-2 {{ $isTrack ? 'text-[#2563EB] border-[#2563EB]' : 'text-[#475569] border-transparent hover:text-[#2563EB] hover:border-[#2563EB]' }}">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
+                </svg>
+                <span class="hidden sm:inline">Cek Pesanan</span>
+                <span class="sm:hidden">Riwayat</span>
             </a>
 
             <a href="{{ route('customer.order.checkout') }}"

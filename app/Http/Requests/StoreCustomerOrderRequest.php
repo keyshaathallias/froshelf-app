@@ -25,6 +25,8 @@ class StoreCustomerOrderRequest extends FormRequest
             'metode_pengiriman' => ['required', 'in:ambil,gosend'],
             'alamat_pengiriman' => ['required_if:metode_pengiriman,gosend', 'nullable', 'string', 'max:500'],
             'patokan' => ['required_if:metode_pengiriman,gosend', 'nullable', 'string', 'max:180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'metode_bayar' => ['required', 'in:tunai,transfer,qris'],
             'bank_tujuan' => ['nullable', 'in:BCA,Mandiri,BRI,BNI'],
             'catatan' => ['nullable', 'string', 'max:300'],
@@ -64,6 +66,23 @@ class StoreCustomerOrderRequest extends FormRequest
                     'metode_bayar',
                     'Pembayaran "Bayar di Toko" hanya tersedia untuk pilihan Ambil di Toko.'
                 );
+            }
+
+            if (
+                $this->input('metode_pengiriman') === 'gosend'
+                && $this->filled('latitude')
+                && $this->filled('longitude')
+            ) {
+                $jarak = \App\Models\Transaction::calculateDistanceKm(
+                    (float) $this->input('latitude'),
+                    (float) $this->input('longitude')
+                );
+                if ($jarak > \App\Models\Transaction::MAX_DELIVERY_KM) {
+                    $validator->errors()->add(
+                        'alamat_pengiriman',
+                        "Jarak lokasi pengiriman ({$jarak} km) melebihi batas maksimal pengiriman kurir (" . \App\Models\Transaction::MAX_DELIVERY_KM . ' km). Silakan pilih Ambil di Toko.'
+                    );
+                }
             }
         });
     }

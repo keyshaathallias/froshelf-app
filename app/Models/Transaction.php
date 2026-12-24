@@ -20,6 +20,16 @@ class Transaction extends Model
     /** Batas waktu (jam) pesanan online menunggu konfirmasi/pembayaran sebelum otomatis batal. */
     public const ORDER_TIMEOUT_HOURS = 2;
 
+    /** Tarif pajak pertambahan nilai (PPN 11%). */
+    public const TAX_RATE = 0.11;
+
+    /** Koordinat toko Shelly Frozen (Jl. Raya Kemang Selatan No. 48, Jakarta Selatan), batas jarak & tarif GoSend. */
+    public const STORE_LAT = -6.2719;
+    public const STORE_LNG = 106.8147;
+    public const MAX_DELIVERY_KM = 10.0;
+    public const DELIVERY_RATE_PER_KM = 3000;
+    public const MIN_DELIVERY_FEE = 10000;
+
     /** Daftar rekening bank tujuan transfer milik Shelly Frozen. */
     public const BANK_ACCOUNTS = [
         'BCA' => ['name' => 'Bank BCA', 'rekening' => '1234-5678-90', 'holder' => 'Shelly Frozen', 'color' => '#00529C'],
@@ -31,9 +41,36 @@ class Transaction extends Model
     protected $fillable = [
         'nomor_transaksi', 'tanggal', 'user_id', 'customer_id', 'kanal',
         'metode_pengiriman', 'nama_pemesan', 'nomor_wa', 'alamat_pengiriman',
-        'tipe_harga', 'metode_bayar', 'bank_tujuan', 'bukti_bayar', 'ongkir', 'pickup_code', 'courier_info',
+        'jarak_km', 'latitude', 'longitude',
+        'tipe_harga', 'metode_bayar', 'bank_tujuan', 'bukti_bayar', 'snap_token', 'midtrans_status', 'ongkir', 'pajak', 'pickup_code', 'courier_info',
         'total_harga', 'uang_dibayar', 'kembalian', 'status', 'catatan',
     ];
+
+    /**
+     * Hitung jarak (km) dari lokasi toko Shelly Frozen menggunakan rumus Haversine.
+     */
+    public static function calculateDistanceKm(float $lat, float $lng): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat - self::STORE_LAT);
+        $dLng = deg2rad($lng - self::STORE_LNG);
+
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad(self::STORE_LAT)) * cos(deg2rad($lat))
+            * sin($dLng / 2) * sin($dLng / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return round($earthRadiusKm * $c, 2);
+    }
+
+    /**
+     * Hitung ongkir GoSend otomatis dari jarak (Rp 3.000/km, minimal Rp 10.000).
+     */
+    public static function calculateDeliveryFee(float $distanceKm): int
+    {
+        return max(self::MIN_DELIVERY_FEE, (int) ceil($distanceKm) * self::DELIVERY_RATE_PER_KM);
+    }
 
     protected $casts = [
         'tanggal' => 'date',

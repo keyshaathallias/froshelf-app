@@ -71,7 +71,8 @@ class ThreePovPrdTest extends TestCase
         $response->assertRedirect(route('customer.order.receipt', ['nomor_transaksi' => $trx->nomor_transaksi]));
 
         $this->assertSame('reseller', $trx->tipe_harga);
-        $this->assertSame(80000, (int) $trx->total_harga);
+        $this->assertSame(8800, (int) $trx->pajak); // 11% * 80000
+        $this->assertSame(88800, (int) $trx->total_harga);
         $this->assertSame(18, $product->fresh()->stok_saat_ini);
         $this->assertNotNull($trx->pickup_code);
 
@@ -215,8 +216,9 @@ class ThreePovPrdTest extends TestCase
         ])->assertRedirect();
 
         $trx = Transaction::latest('id')->firstOrFail();
-        $this->assertSame(90000, (int) $trx->total_harga);
-        $this->assertSame(10000, (int) $trx->kembalian);
+        $this->assertSame(9900, (int) $trx->pajak); // 11% * 90000
+        $this->assertSame(99900, (int) $trx->total_harga);
+        $this->assertSame(100, (int) $trx->kembalian);
         $this->assertSame(18, $product->fresh()->stok_saat_ini);
         $this->get(route('transactions.show', $trx))->assertOk();
 

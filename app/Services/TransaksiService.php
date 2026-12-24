@@ -70,7 +70,8 @@ class TransaksiService
                 ];
             }
 
-            $total = $subtotalAll + $ongkir;
+            $pajak = (int) round($subtotalAll * Transaction::TAX_RATE);
+            $total = $subtotalAll + $pajak + $ongkir;
 
             // Pada self-order 'web', pelanggan belum menyerahkan uang tunai saat checkout (Bayar di Toko dibayar saat ambil)
             if ($kanal === 'web') {
@@ -114,9 +115,13 @@ class TransaksiService
                 'nama_pemesan' => $isRemote ? $data['nama_pemesan'] : null,
                 'nomor_wa' => $isRemote ? $data['nomor_wa'] : null,
                 'alamat_pengiriman' => $alamatKirim,
+                'jarak_km' => $isGosend ? ($data['jarak_km'] ?? null) : null,
+                'latitude' => $isGosend ? ($data['latitude'] ?? null) : null,
+                'longitude' => $isGosend ? ($data['longitude'] ?? null) : null,
                 'tipe_harga' => $data['tipe_harga'],
                 'metode_bayar' => $data['metode_bayar'],
                 'ongkir' => $ongkir,
+                'pajak' => $pajak,
                 'pickup_code' => $isAmbil ? Transaction::generatePickupCode() : null,
                 'courier_info' => $data['courier_info'] ?? null,
                 'total_harga' => $total,

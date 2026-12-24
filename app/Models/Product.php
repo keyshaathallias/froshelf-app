@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'kode_sku',
@@ -86,10 +87,12 @@ class Product extends Model
         if (!empty($filters['status_expired'])) {
             $today = now()->startOfDay();
             $soon = now()->copy()->addDays(7)->endOfDay();
+            $soon30 = now()->copy()->addDays(30)->endOfDay();
 
             match ($filters['status_expired']) {
                 'expired' => $query->whereDate('tanggal_expired', '<', $today),
                 'segera_expired' => $query->whereBetween('tanggal_expired', [$today, $soon]),
+                'dekat_30' => $query->whereNotNull('tanggal_expired')->whereDate('tanggal_expired', '<=', $soon30),
                 'aman' => $query->whereDate('tanggal_expired', '>', $soon),
                 default => null,
             };

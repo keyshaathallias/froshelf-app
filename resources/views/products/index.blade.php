@@ -24,10 +24,11 @@
         @endif
     </div>
 
-    {{-- 2. 3-Column KPI Summary Row --}}
+    {{-- 2. 3-Column Clickable KPI Summary Row --}}
     <section aria-label="Ringkasan stok produk" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
         {{-- Card 1: Total Produk Aktif --}}
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <a href="{{ route('products.index') }}"
+           class="rounded-[20px] bg-white border {{ !request('status_stok') && !request('status_expired') ? 'border-[#2563EB] ring-1 ring-[#2563EB]/20' : 'border-[#E2E8F0] hover:border-[#93C5FD]' }} p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)] transition-colors">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[12px] font-semibold text-[#475569]">Total Produk Aktif</span>
                 <span class="w-10 h-10 rounded-[12px] bg-[#EFF6FF] flex items-center justify-center shrink-0">
@@ -37,13 +38,15 @@
             <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">
                 {{ number_format($totalSku, 0, ',', '.') }} SKU
             </span>
-            <span class="text-[12px] text-[#475569]">
-                Tersebar di {{ $totalLokasi }} lokasi penyimpanan
+            <span class="text-[12px] text-[#475569] flex items-center justify-between gap-2">
+                <span>Tersebar di {{ $totalLokasi }} lokasi</span>
+                <span class="font-semibold text-[#2563EB]">Lihat semua →</span>
             </span>
-        </div>
+        </a>
 
         {{-- Card 2: Stok Menipis --}}
-        <div class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <a href="{{ route('products.index', ['status_stok' => 'menipis']) }}"
+           class="rounded-[20px] bg-white border {{ request('status_stok') === 'menipis' ? 'border-[#D97706] ring-1 ring-[#D97706]/20' : 'border-[#E2E8F0] hover:border-[#FCD34D]' }} p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)] transition-colors">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[12px] font-semibold text-[#475569]">Stok Menipis</span>
                 <span class="w-10 h-10 rounded-[12px] bg-[#FEF3C7] flex items-center justify-center shrink-0">
@@ -53,13 +56,15 @@
             <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">
                 {{ number_format($stokMenipisCount, 0, ',', '.') }} SKU
             </span>
-            <span class="text-[12px] font-medium {{ $stokMenipisCount === 0 ? 'text-[#059669]' : 'text-[#D97706]' }}">
-                {{ $stokMenipisCount === 0 ? 'Semua stok aman di atas batas min.' : 'Segera lakukan restock produk' }}
+            <span class="text-[12px] font-medium {{ $stokMenipisCount === 0 ? 'text-[#059669]' : 'text-[#D97706]' }} flex items-center justify-between gap-2">
+                <span>{{ $stokMenipisCount === 0 ? 'Semua stok aman' : 'Klik untuk lihat daftar' }}</span>
+                <span>→</span>
             </span>
-        </div>
+        </a>
 
         {{-- Card 3: Mendekati Expired (<= 30 Hari) --}}
-        <div class="col-span-2 md:col-span-1 rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        <a href="{{ route('products.index', ['status_expired' => 'dekat_30']) }}"
+           class="col-span-2 md:col-span-1 rounded-[20px] bg-white border {{ request('status_expired') === 'dekat_30' ? 'border-[#E11D48] ring-1 ring-[#E11D48]/20' : 'border-[#E2E8F0] hover:border-[#FDA4AF]' }} p-6 flex flex-col justify-between gap-3 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)] transition-colors">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[12px] font-semibold text-[#475569]">Mendekati Expired (&le; 30 Hari)</span>
                 <span class="w-10 h-10 rounded-[12px] bg-[#FFE4E6] flex items-center justify-center shrink-0">
@@ -69,14 +74,30 @@
             <span class="text-[24px] leading-[32px] font-bold text-[#0F172A] tabular-nums">
                 {{ number_format($mendekatiExpiredCount, 0, ',', '.') }} SKU
             </span>
-            <span class="text-[12px] font-medium text-[#E11D48]">
-                {{ $mendekatiExpiredCount > 0 ? 'Prioritaskan penjualan lebih dulu' : 'Semua masa simpan produk aman' }}
+            <span class="text-[12px] font-medium text-[#E11D48] flex items-center justify-between gap-2">
+                <span>{{ $mendekatiExpiredCount > 0 ? 'Klik untuk lihat produk' : 'Semua masa simpan aman' }}</span>
+                <span>→</span>
             </span>
-        </div>
+        </a>
     </section>
 
     {{-- 3. Main Products Table Card --}}
     <section aria-label="Tabel daftar produk" class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 flex flex-col gap-5 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
+        @if (request('status_stok') === 'menipis' || request('status_expired') === 'dekat_30')
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium {{ request('status_expired') === 'dekat_30' ? 'bg-[#FFE4E6] text-[#93000A]' : 'bg-[#FEF3C7] text-[#B45309]' }}">
+                <span>
+                    @if (request('status_expired') === 'dekat_30')
+                        Menampilkan khusus <strong>Produk Mendekati Expired (&le; 30 Hari)</strong> — diurutkan dari yang paling cepat kedaluwarsa.
+                    @else
+                        Menampilkan khusus <strong>Produk Stok Menipis</strong> — diurutkan dari sisa stok paling sedikit.
+                    @endif
+                </span>
+                <a href="{{ route('products.index') }}" class="font-bold underline whitespace-nowrap">
+                    Tampilkan Semua Produk
+                </a>
+            </div>
+        @endif
+
         {{-- Integrated Filter Toolbar --}}
         <form method="GET" action="{{ route('products.index') }}" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="relative flex-1 min-w-[220px]">

@@ -13,7 +13,7 @@ class CustomerController extends Controller
         $tipe = (string) $request->query('tipe', '');
         $sort = (string) $request->query('sort', 'az');
 
-        $query = Customer::query();
+        $query = Customer::where('tipe_pelanggan', 'reseller');
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -21,10 +21,6 @@ class CustomerController extends Controller
                     ->orWhere('nomor_whatsapp', 'like', "%{$search}%")
                     ->orWhere('alamat_pengiriman', 'like', "%{$search}%");
             });
-        }
-
-        if (in_array($tipe, ['umum', 'reseller'], true)) {
-            $query->where('tipe_pelanggan', $tipe);
         }
 
         match ($sort) {
@@ -35,9 +31,9 @@ class CustomerController extends Controller
 
         $customers = $query->paginate(10)->withQueryString();
 
-        $totalPelanggan = Customer::count();
-        $umumCount = Customer::where('tipe_pelanggan', 'umum')->count();
         $resellerCount = Customer::where('tipe_pelanggan', 'reseller')->count();
+        $totalPelanggan = $resellerCount;
+        $umumCount = 0;
 
         return view('customers.index', compact(
             'customers',
@@ -54,23 +50,22 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_pelanggan' => 'required|string|max:255',
-            'tipe_pelanggan' => 'required|in:umum,reseller',
             // Hanya boleh angka, panjang 10 sampai 15 digit
             'nomor_whatsapp' => ['nullable', 'regex:/^[0-9]{10,15}$/'],
             'alamat_pengiriman' => 'nullable|string',
         ], [
-            'nama_pelanggan.required' => 'Nama pelanggan wajib diisi.',
-            'nama_pelanggan.string' => 'Nama pelanggan harus berupa teks.',
-            'nama_pelanggan.max' => 'Nama pelanggan maksimal 255 karakter.',
-            'tipe_pelanggan.required' => 'Tipe pelanggan wajib dipilih.',
-            'tipe_pelanggan.in' => 'Tipe pelanggan tidak valid.',
+            'nama_pelanggan.required' => 'Nama reseller wajib diisi.',
+            'nama_pelanggan.string' => 'Nama reseller harus berupa teks.',
+            'nama_pelanggan.max' => 'Nama reseller maksimal 255 karakter.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp harus berupa angka (10-15 digit) dan tidak boleh mengandung huruf.',
         ]);
 
-        Customer::create($request->all());
-        return redirect()->route('customers.index')->with('success', 'Customer berhasil ditambahkan.');
+        $validated['tipe_pelanggan'] = 'reseller';
+        Customer::create($validated);
+
+        return redirect()->route('customers.index')->with('success', 'Reseller berhasil ditambahkan.');
     }
 
     public function show(Customer $customer)
@@ -85,22 +80,21 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_pelanggan' => 'required|string|max:255',
-            'tipe_pelanggan' => 'required|in:umum,reseller',
             'nomor_whatsapp' => ['nullable', 'regex:/^[0-9]{10,15}$/'],
             'alamat_pengiriman' => 'nullable|string',
         ], [
-            'nama_pelanggan.required' => 'Nama pelanggan wajib diisi.',
-            'nama_pelanggan.string' => 'Nama pelanggan harus berupa teks.',
-            'nama_pelanggan.max' => 'Nama pelanggan maksimal 255 karakter.',
-            'tipe_pelanggan.required' => 'Tipe pelanggan wajib dipilih.',
-            'tipe_pelanggan.in' => 'Tipe pelanggan tidak valid.',
+            'nama_pelanggan.required' => 'Nama reseller wajib diisi.',
+            'nama_pelanggan.string' => 'Nama reseller harus berupa teks.',
+            'nama_pelanggan.max' => 'Nama reseller maksimal 255 karakter.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp harus berupa angka (10-15 digit) dan tidak boleh mengandung huruf.',
         ]);
 
-        $customer->update($request->all());
-        return redirect()->route('customers.index')->with('success', 'Customer berhasil diperbarui.');
+        $validated['tipe_pelanggan'] = 'reseller';
+        $customer->update($validated);
+
+        return redirect()->route('customers.index')->with('success', 'Data reseller berhasil diperbarui.');
     }
 
     public function destroy(Customer $customer)

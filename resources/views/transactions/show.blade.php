@@ -37,7 +37,13 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 shrink-0 print:hidden">
+            <button type="button"
+                    onclick="window.print()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors shadow-[0_6px_18px_-4px_rgba(37,99,235,0.28)]">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>
+                <span>Cetak / Simpan Nota</span>
+            </button>
             <a href="{{ route('transactions.index') }}"
                class="px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[13px] font-semibold text-[#475569] transition-colors">
                 Kembali
@@ -138,7 +144,7 @@
                         <dt>Kode Pick-Up</dt><dd class="font-mono font-bold text-[#2563EB]">{{ $transaction->pickup_code }}</dd>
                     @endif
                     @if ($transaction->alamat_pengiriman)
-                        <dt>Alamat kirim</dt><dd>{{ $transaction->alamat_pengiriman }}</dd>
+                        <dt>Alamat kirim</dt><dd>{{ $transaction->alamat_pengiriman }}@if($transaction->jarak_km !== null) <span class="text-xs font-semibold text-[#2563EB]">({{ number_format((float) $transaction->jarak_km, 1, ',', '.') }} km)</span>@endif</dd>
                     @endif
                     @if ($transaction->courier_info)
                         <dt>Info Kurir</dt><dd class="font-semibold text-[#0F172A]">{{ $transaction->courier_info }}</dd>
@@ -155,6 +161,7 @@
         <section class="rounded-[20px] bg-white border border-[#E2E8F0] p-6 space-y-4 shadow-[0_4px_20px_-2px_rgba(30,58,138,0.05)]">
             <h2 class="text-[16px] font-bold text-[#0F172A]">Ringkasan Pembayaran</h2>
             <dl class="grid grid-cols-[9.5rem_1fr] gap-y-2.5 text-[13px] text-[#475569]">
+                <dt>PPN (11%)</dt><dd class="tabular-nums text-[#0F172A]">{{ $rp((int) ($transaction->pajak ?? 0)) }}</dd>
                 <dt>Ongkir</dt><dd class="tabular-nums text-[#0F172A]">{{ $rp($transaction->ongkir) }}</dd>
                 <dt>Total Tagihan</dt><dd class="text-[16px] font-extrabold text-[#2563EB] tabular-nums">{{ $rp($transaction->total_harga) }}</dd>
                 <dt>Dibayar</dt><dd class="tabular-nums text-[#0F172A]">{{ $rp($transaction->uang_dibayar) }}</dd>
@@ -193,7 +200,12 @@
                 <tbody class="divide-y divide-[#F1F5F9]">
                     @foreach ($transaction->details as $d)
                         <tr class="hover:bg-[#F7F8FC]/70 transition-colors">
-                            <td class="py-3.5 pr-3 text-[14px] font-semibold text-[#0F172A]">{{ $d->product->nama_produk ?? '-' }}</td>
+                            <td class="py-3.5 pr-3 text-[14px] font-semibold text-[#0F172A]">
+                                {{ $d->product->nama_produk ?? '-' }}
+                                @if ($d->product && $d->product->trashed())
+                                    <span class="ml-1.5 inline-flex rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">Produk Dihapus</span>
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap py-3.5 px-3 text-right text-[13px] tabular-nums text-[#475569]">{{ $rp($d->harga_satuan) }}</td>
                             <td class="py-3.5 px-3 text-right text-[13px] tabular-nums text-[#475569]">{{ $d->qty }}</td>
                             <td class="whitespace-nowrap py-3.5 pl-3 text-right text-[14px] font-bold tabular-nums text-[#0F172A]">{{ $rp($d->subtotal) }}</td>
